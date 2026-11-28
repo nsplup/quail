@@ -677,7 +677,7 @@ function buildPanel(): void {
   ends.append(closeBtn, srcBtn);
 
   panelEl.append(inputs, statusEl, nav, ends);
-  const app = document.querySelector('#app-root') as Element;
+  const app = document.querySelector('#app-root main') as Element;
   app.appendChild(panelEl);
 
   /* ---- 行为：输入框的 input / keydown 已在 createTextInput 注册 ---- */
