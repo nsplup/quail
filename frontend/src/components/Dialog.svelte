@@ -120,7 +120,7 @@
 <style>
   .qd-box,
   .qprog-box {
-    background: var(--ui-bg);
+    background: var(--ui-bg-soft);
     border-color: var(--ui-border);
   }
   .qd-msg {

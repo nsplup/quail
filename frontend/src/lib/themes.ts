@@ -620,7 +620,7 @@ export const THEMES: Theme[] = [
     vars: {
       "--ui-bg": "#eee8d5",
       "--ui-bg-soft": "#fdf6e3",
-      "--ui-inset": "#e8e1cd",
+      "--ui-inset": "#f2ecd9",
       "--ui-fg": "#47585e",
       "--ui-muted": "#5e6e6f",
       "--ui-border": "#dcd6c0",
