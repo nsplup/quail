@@ -501,11 +501,6 @@ body.search-open .pane-editor .cm-scroller {
   transition: background-color 0.12s ease;
 }
 
-/* 悬停反馈：表格斑马行同款浅底（--pv-row-alt），与整体界面风格一致 */
-.md-block .md-accordion-summary:hover {
-  background: var(--pv-row-alt);
-}
-
 /* 键盘焦点环：与任务勾选框同口径（--ui-accent）；负 offset 让环落在
    面板内部，不撑出容器 */
 .md-block .md-accordion-summary:focus-visible {

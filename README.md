@@ -71,7 +71,7 @@
 
 ### 设置与外观
 
-- 25 套主题（ayu、Dracula、Nord、Catppuccin、Gruvbox、Rose Pine、Vitesse 等）；
+- 24 套主题（Kanagawa、Flexoki、Modus Vivendi/Operandi、Penumbra、Solarized Light、Everforest Light 等，全部按高对比 × 高舒适标准重新收集）；
 - 编辑区 / 预览区独立字体与字号；
 - 缩进单位（Tab / 2 空格 / 4 空格）运行时经 CodeMirror Compartment 热切换；
 - 界面语言：跟随系统 / 中文 / English；
@@ -229,7 +229,7 @@ quail/
 ### 配置服务 ConfigService
 
 - 配置目录：`os.UserConfigDir()/quail`（Linux `~/.config/quail`、macOS `~/Library/Application Support/quail`、Windows `%AppData%/quail`），文件 `settings.json` 原子写；
-- **Config 字段**：`mode / defaultLayout / theme / locale / indent / countMode / fontEditor / fontPreview / fontSizeEditor / fontSizePreview`，出厂默认 split 布局 + ayu-dark 主题 + 混合字数统计；
+- **Config 字段**：`mode / defaultLayout / theme / locale / indent / countMode / fontEditor / fontPreview / fontSizeEditor / fontSizePreview`，出厂默认 split 布局 + kanagawa 主题 + 混合字数统计；
 - **`Get` / `SaveFields` / `Save`**：`SaveFields` 接收前端提交的脏字段，与磁盘最新配置**按字段合并**（多窗口互不覆盖）；`Save` 为整包覆盖写（保留的绑定方法，当前前端仅走 `SaveFields`）；写盘统一登记 writeGuard 令牌抑制回环广播；
 - **监听**：fsnotify 监听配置目录，`settings.json` 被外部修改（含用户手改、其他窗口保存）时 300ms 防抖后广播 `config:changed` 并携带新配置；前端以此实现多窗口设置实时同步；
 - 前端设置以后端配置文件为**唯一事实源**（历史 localStorage 只做一次性迁移，现已移除）。

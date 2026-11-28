@@ -41,7 +41,7 @@ func defaultConfig() Config {
         return Config{
                 Mode:            "split",
                 DefaultLayout:   "memory",
-                Theme:           "ayu-dark",
+                Theme:           "kanagawa",
                 Locale:          "system",
                 Indent:          "space2",
                 CountMode:       "hybrid",

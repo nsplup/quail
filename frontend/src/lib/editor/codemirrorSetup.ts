@@ -213,7 +213,7 @@ const editorTheme = EditorView.theme({
 
 const mdHighlight = HighlightStyle.define([
   { tag: [tags.heading1, tags.heading2, tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: "var(--ed-accent)", fontWeight: "700" },
-  { tag: tags.strong, fontWeight: "700", color: "var(--ed-strong)" },
+  { tag: tags.strong, fontWeight: "700", color: "var(--ed-fg-strong)" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through", color: "var(--ed-muted)" },
   { tag: tags.link, color: "var(--ed-link)", textDecoration: "underline" },

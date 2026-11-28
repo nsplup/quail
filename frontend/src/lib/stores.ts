@@ -30,6 +30,10 @@ import type { HastSegment } from "./markdown/markdown-core";
 import { createParseClient } from "./worker/parse-client";
 import { t, locale, setLang } from "./i18n.svelte";
 import { kvGet, kvSet, onConfigReplay, initSettings } from "./settings";
+import { THEMES } from "./themes";
+
+/** 合法主题 id 集合（后端配置回放校验用，来源于 THEMES 单一事实源） */
+const VALID_THEME_IDS: ReadonlySet<string> = new Set(THEMES.map((t) => t.id));
 import { onBackendEvent, newInstance, openDocument, ready as bridgeReady, saveAsViaDialog, startupFiles, type QuailDocState } from "./bridge";
 import { splitSavePath, isValidMode } from "./docpath";
 import { banner$, closeBanner } from "./banner";
@@ -106,33 +110,32 @@ export const defaultLayout$ = persistedEnum<DefaultLayout>(
 
 export const theme$ = persistedEnum<ThemeId>(
   "md.theme",
-  "ayu-dark",
+  "kanagawa",
   [
-    "ayu-dark",
-    "ayu-mirage",
-    "ayu-light",
-    "one-dark-pro",
-    "dracula",
-    "nord",
-    "tokyo-night",
-    "github-light",
-    "github-dark",
+    "kanagawa",
+    "tomorrow-night",
+    "doom-one",
+    "flexoki-dark",
+    "modus-vivendi",
+    "cyberdream",
+    "poimandres",
+    "synthwave-84",
+    "horizon-dark",
+    "moonlight",
+    "zenburn",
+    "seoul256-dark",
+    "penumbra-dark",
+    "vesper",
     "solarized-light",
-    "catppuccin-mocha",
-    "catppuccin-latte",
-    "rose-pine",
-    "gruvbox-dark",
-    "gruvbox-light",
-    "night-owl",
-    "palenight",
-    "monokai-pro",
-    "material-theme",
-    "vitesse-dark",
-    "vitesse-light",
-    "everforest-dark",
     "everforest-light",
-    "one-light",
-    "alabaster",
+    "flexoki-light",
+    "modus-operandi",
+    "penumbra-light",
+    "tomorrow",
+    "horizon-light",
+    "quiet-light",
+    "paper-color",
+    "selenized-light",
   ] as const
 );
 
@@ -744,7 +747,9 @@ export function applyBackendConfig(snap: Record<string, unknown>): void {
     defaultLayout$.set(dl);
   }
   const th = str("theme");
-  if (th) theme$.set(th as ThemeId);
+  // 校验后再回放：配色方案已整体更换，旧配置文件可能残留已移除的主题 id，
+  // 直接写入会让 getTheme 静默回落首主题而 UI 仍显示旧名
+  if (th && VALID_THEME_IDS.has(th)) theme$.set(th as ThemeId);
   const ind = str("indent");
   // 校验后再回放：旧配置文件可能残留非法值（如早期后端默认 "2"），
   // 直接写入会让 CM6 缩进配置拿到 undefined

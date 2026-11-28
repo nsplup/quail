@@ -216,7 +216,12 @@
     background: var(--ui-active-bg);
   }
 
-  /* ---------- 滚动条：常态显示，仅定义宽度/颜色/圆角 ---------- */
+  /* ---------- 滚动条：常态显示，仅定义宽度/颜色/圆角 ----------
+   * 颜色不取具体主题色变量，统一用透明度叠加色（中性黑/白）：
+   * 亮色主题（默认）→ 黑色加深；暗色主题（[data-scheme="dark"]）→ 白色提亮。
+   * 主题变量注入在 .app 根元素（themes.ts applyThemeVars 写 data-scheme），
+   * 应用内所有滚动容器都是其后代，后代选择器即可覆盖全部滚动条；
+   * data-scheme 标记切换前按亮色兜底，避免首帧读到空标记。 */
   ::-webkit-scrollbar {
     width: var(--scrollbar-thickness, 6px);
     height: var(--scrollbar-thickness, 6px);
@@ -227,23 +232,38 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--ui-border);
+    background: rgba(0, 0, 0, 0.22);
     border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--ui-muted);
+    background: rgba(0, 0, 0, 0.36);
+  }
+
+  [data-scheme="dark"] ::-webkit-scrollbar-thumb,
+  [data-scheme="dark"]::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  [data-scheme="dark"] ::-webkit-scrollbar-thumb:hover,
+  [data-scheme="dark"]::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.38);
   }
 
   /* webkit 引擎（webkitgtk/Chrome）用 ::-webkit-scrollbar 自定义样式；
    *    scrollbar-width/scrollbar-color（Firefox 专属）仅在引擎不支持
    *    ::-webkit-scrollbar 时应用——Chrome 121+/WebKitGTK 2.44+ 同时认识两套，
-   *    一旦 scrollbar-width 非 auto，::-webkit-scrollbar 自定义样式会被禁用。 */
+   *    一旦 scrollbar-width 非 auto，::-webkit-scrollbar 自定义样式会被禁用。
+   *    颜色同上：亮色黑色加深 / 暗色白色提亮，透明度叠加色。 */
   @supports not selector(::-webkit-scrollbar) {
     @supports (scrollbar-width: thin) {
       * {
         scrollbar-width: thin;
-        scrollbar-color: var(--ui-border) transparent;
+        scrollbar-color: rgba(0, 0, 0, 0.22) transparent;
+      }
+
+      [data-scheme="dark"] * {
+        scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
       }
     }
   }
