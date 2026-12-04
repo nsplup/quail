@@ -54,7 +54,7 @@
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function copyCode(): Promise<void> {
-    const text = plain.endsWith('\n') ? plain.slice(0, -1) : plain;
+    const text = plain.endsWith("\n") ? plain.slice(0, -1) : plain;
     try {
       await navigator.clipboard.writeText(text);
       copied = true;
@@ -218,16 +218,18 @@
 <div class="codeblock-wrap">
   <pre {...hastAttrs(node)}><code class={codeClass}>{@html contentHtml}</code
     ></pre>
-  <button
-    class="code-copy-btn"
-    class:copied
-    type="button"
-    title={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
-    aria-label={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
-    onclick={copyCode}
-  >
-    <Icon name={copied ? "check" : "copy"} size={13} />
-  </button>
+  <div class="code-copy-wrap">
+    <button
+      class="code-copy-btn"
+      class:copied
+      type="button"
+      title={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
+      aria-label={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
+      onclick={copyCode}
+    >
+      <Icon name={copied ? "check" : "copy"} size={13} />
+    </button>
+  </div>
 </div>
 
 <style>
@@ -235,17 +237,21 @@
     position: relative;
   }
 
-  /* 默认隐藏（visibility 而非 opacity），悬停代码块或按钮聚焦时显示 */
-  .code-copy-btn {
+  .code-copy-wrap {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 1;
+    width: 26px;
+    height: 26px;
+  }
+  /* 默认隐藏（visibility 而非 opacity），悬停代码块或按钮聚焦时显示 */
+  .code-copy-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: 1px solid var(--pv-border);
     border-radius: 6px;

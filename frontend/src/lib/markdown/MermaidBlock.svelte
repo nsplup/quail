@@ -318,7 +318,7 @@
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function copyCode(): Promise<void> {
-    const text = code.endsWith('\n') ? code.slice(0, -1) : code;
+    const text = code.endsWith("\n") ? code.slice(0, -1) : code;
     try {
       await navigator.clipboard.writeText(text);
       copied = true;
@@ -363,16 +363,18 @@
     <!-- 解析中：源码字面量淡化 -->
     <div class="mermaid-lit md-skel">{code}</div>
   {/if}
-  <button
-    class="code-copy-btn"
-    class:copied
-    type="button"
-    title={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
-    aria-label={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
-    onclick={copyCode}
-  >
-    <Icon name={copied ? "check" : "copy"} size={13} />
-  </button>
+  <div class="code-copy-wrap">
+    <button
+      class="code-copy-btn"
+      class:copied
+      type="button"
+      title={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
+      aria-label={copied ? $t("preview.codeCopied") : $t("preview.copyCode")}
+      onclick={copyCode}
+    >
+      <Icon name={copied ? "check" : "copy"} size={13} />
+    </button>
+  </div>
 </div>
 
 <style>
@@ -433,17 +435,21 @@
     opacity: 0.45;
   }
 
-  /* 复制按钮：与 CodeBlock 同款显隐（visibility，不用 opacity） */
-  .code-copy-btn {
+  .code-copy-wrap {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 26px;
     height: 26px;
+  }
+  /* 默认隐藏（visibility 而非 opacity），悬停代码块或按钮聚焦时显示 */
+  .code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: 1px solid var(--pv-border);
     border-radius: 6px;
@@ -452,6 +458,7 @@
     cursor: pointer;
     visibility: hidden;
     pointer-events: none;
+    /* visibility 的离散过渡：隐藏延迟到过渡结束，显隐均有时间窗且不触碰 opacity */
     transition:
       visibility 0.15s,
       color 0.15s,
