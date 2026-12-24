@@ -11,6 +11,7 @@
  *    （锚点/头平移，保留选区方向）；
  *  - 仅以「开口符号」为触发键——输入闭符号不包裹（直接替换选区）；
  *  - 选区为纯空白时不包裹；输入引号且选区恰好只是一个引号时不包裹；
+ *  - 跨行选区不包裹（见下方 canSurround 内注释）；
  *  - 无选区时不介入：不自动补全这些符号（VSCode Markdown 对它们也不自动闭合，
  *    比如 `*` 若自动补成 `**` 会破坏列表标记输入）；
  *  - 输入法组合期间不介入（`*`、`$` 等在中文输入法下不会误触发）。
@@ -51,6 +52,16 @@ function canSurround(
   const sel = view.state.selection.main;
   // 必须正好替换整个选区，且选区非空
   if (sel.empty || from !== sel.from || to !== sel.to) return null;
+  // 跨行选区不包裹：
+  //  - 行内语义符号（`` ` ``、`$`、`~`、`< >`、引号）跨行包裹在 CommonMark/GFM 下
+  //    要么不渲染，要么语义完全失效；
+  //  - 强调符号（`*`、`_`）跨行时行首触发键会被解析为列表标记，
+  //    容易生成 `*a\nb*` 这类「列表项 + 未闭合斜体」的语法错误；
+  //  - 跨段落（含空行）更无意义。
+  // 用 lineAt 判断：to 恰好落在下一行行首（选区含换行符）也会命中，符合预期。
+  if (view.state.doc.lineAt(sel.from).number !== view.state.doc.lineAt(sel.to).number) {
+    return null;
+  }
   // 选区为纯空白时不包裹（VSCode 行为：包裹纯空白没有意义）
   if (/^[ \t]*$/.test(view.state.sliceDoc(sel.from, sel.to))) return null;
   // 引号叠引号：选区恰好只是一个引号字符时，不包裹
