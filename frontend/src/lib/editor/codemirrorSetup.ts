@@ -163,7 +163,7 @@ function panelMarginExt(enabled: boolean): Extension {
   );
 }
 
-/* 输入停顿多久后合并为新的撤销组（CM6 默认 500ms，收紧为 200ms）。
+/* 输入停顿多久后合并为新的撤销组。
  * 主编辑器与单元格编辑器共用同一取值（编辑区同配置的一部分） */
 const HISTORY_NEW_GROUP_DELAY = 200;
 /** 全局缩进单位镜像（兼容旧调用点）：主编辑器创建 / setIndentUnit 时同步。
@@ -257,6 +257,17 @@ function commonMarkdownExtensions(): Extension[] {
     EditorView.lineWrapping,
     markdown(),
     syntaxHighlighting(mdHighlight),
+    /** 拦截 Webview 原生撤销行为 */
+    EditorView.domEventHandlers({
+      beforeinput(event, view) {
+        if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
+          event.preventDefault();
+          // 可选：手动触发 CM 的撤销，但 keymap 通常已经触发了，这里主要是阻止原生行为
+          return true;
+        }
+        return false;
+      },
+    })
   ];
 }
 
@@ -318,8 +329,8 @@ function cutLinewise(beforeScroll?: () => void): Command {
  *  - 自定义 Mod-z / Mod-y 必须排在 historyKeymap 之前，这里已保证。 */
 function commonKeymap(): KeyBinding[] {
   return [
-    { key: "Mod-z", run: cmUndo, shift: cmRedo },
-    { key: "Mod-y", run: cmRedo },
+    { key: "Mod-z", run: cmUndo, shift: cmRedo, preventDefault: true },
+    { key: "Mod-y", run: cmRedo, preventDefault: true },
     /* Backspace 删除成对符号：必须排在 defaultKeymap 的 Backspace 之前 */
     ...closeBracketsKeymap,
     ...defaultKeymap,
