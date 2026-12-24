@@ -45,6 +45,7 @@ import type {
   ImageReference,
   Reference,
   Definition,
+  Blockquote,
   FootnoteDefinition,
   FootnoteReference,
   LinkReference,
@@ -52,6 +53,7 @@ import type {
 import type { Math, InlineMath } from "mdast-util-math";
 import type { PreviewBlock, OutlineItem } from "../types";
 import { rewriteImageSrc } from "../imgproxy";
+import { remarkAlertsPlugin, readAlertData } from "./alerts";
 import {
   blockIndexForLine,
   blocksCoverDoc,
@@ -143,7 +145,12 @@ const processor = unified()
         ? (file as { value: string }).value
         : "",
     );
-  }) as unknown as Plugin<[]>);
+  }) as unknown as Plugin<[]>)
+  // Alerts（GitHub / Obsidian callout，`> [!NOTE]`）：mdast transformer 剥离
+  // 标记并在 blockquote.data.alert 记录类型 / 折叠 / 标题，下方 blockquote
+  // handler 据此产出 md-alert 数据层标记（MarkdownAlert 组件渲染）。
+  // 与公式守卫同一 processor → 全量 parseMarkdown 与增量 parseRange 全覆盖。
+  .use(remarkAlertsPlugin);
 
 /** rehype-slug 专用 processor：transformer 只认 HAST（element + h1..h6），
  *  必须在 toHast 产物上执行——runSync 阶段的树是 mdast，直接 .use 进
@@ -196,6 +203,10 @@ const sanitizeSchema = {
     // 数学公式（remark-math handler 产物）：LaTeX 源码承载元素，
     // MarkdownNode 分派 MarkdownMath 组件渲染；查找彻底排除匹配
     "md-math",
+    // Alerts（blockquote handler 产物，见 alerts.ts）：类型 / 折叠 / 标题
+    // 由 data-alert-* 承载（'data*' 属性白名单放行），MarkdownNode 分派
+    // MarkdownAlert 组件渲染
+    "md-alert",
   ],
   attributes: {
     ...(defaultSchema.attributes ?? {}),
@@ -515,6 +526,32 @@ function mdastToHastRaw(root: Root): RawResult {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     handlers: {
       // 签名：handler(state, node, parent) —— 第一个参数是 state 上下文
+      // Alerts：alerts.ts transformer 命中的引用块 → md-alert 数据层标记
+      // （data-alert-type / data-alert-fold / data-alert-title），children =
+      // 标题段（带自定义标题时）+ 正文块；非 alert 引用块按默认语义产出
+      // blockquote。两者都 patch position：顶层节点需要它才能获得行号锚
+      // （独立成段/块、滚动同步 / 增量解析的前提）
+      blockquote: ((state: MdastToHastState, node: Blockquote) => {
+        const alert = readAlertData(node as { data?: Record<string, unknown> });
+        const el = alert
+          ? {
+              type: "element",
+              tagName: "md-alert",
+              properties: {
+                dataAlertType: alert.kind,
+                dataAlertFold: alert.fold,
+                dataAlertTitle: alert.hasTitle ? "1" : "0",
+              },
+              children: state.all(node),
+            }
+          : {
+              type: "element",
+              tagName: "blockquote",
+              children: state.all(node),
+            };
+        state.patch(node, el);
+        return el as unknown as HastContent;
+      }) as never,
       image: ((_state: never, node: Image) =>
         ({
           type: "element",

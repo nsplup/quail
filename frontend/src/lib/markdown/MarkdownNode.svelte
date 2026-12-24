@@ -19,6 +19,7 @@
   import CodeBlock from "../highlight/CodeBlock.svelte";
   import MarkdownMath from "./MarkdownMath.svelte";
   import MermaidBlock from "./MermaidBlock.svelte";
+  import MarkdownAlert from "./MarkdownAlert.svelte";
   import { hastAttrs } from "./hast-attrs";
   import { previewSearchState$ as previewSearchState } from "../preview/previewSearch";
 
@@ -158,7 +159,7 @@
   {:else if (node as Element).tagName === "details"}
     <!-- 折叠面板：<details>/<summary>（markdown 场景为 raw HTML）→ Accordion
          组件渲染（不再走通用 svelte:element 分支输出原生 details 标签）。
-         折叠状态：挂载时优先取全局 store（accordionOpen$，虚拟滚动卸载重
+         折叠状态：挂载时优先取公共折叠记忆（foldState.ts，虚拟滚动卸载重
          挂载恢复），无记录回落 HAST open 属性；用户切换经组件上报 store。
          嵌套：accordionParentKey 传入父面板 key，Accordion 组合成路径 key -->
     <Accordion
@@ -172,6 +173,10 @@
          行内，尺寸行为对齐 MarkdownImage）。查找彻底排除匹配，见
          previewSearch.ts isSearchExcluded -->
     <MarkdownMath node={node as Element} />
+  {:else if (node as Element).tagName === "md-alert"}
+    <!-- Alerts（`> [!NOTE]` 等）：blockquote handler 产出的数据层标记 →
+        MarkdownAlert 组件渲染（类型色板 / 图标 / 可折叠标题） -->
+    <MarkdownAlert node={node as Element} {blockIndex} {accordionParentKey} />
   {:else if (node as Element).tagName === "pre" && (node as Element).children.some((c) => c.type === "element" && c.tagName === "code")}
     {#if fenceLang(node) === "mermaid"}
       <!-- mermaid 围栏 → MermaidBlock（SVG 自渲染 + 主题色同步；

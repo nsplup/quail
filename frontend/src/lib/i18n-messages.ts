@@ -81,6 +81,16 @@ export const zhMessages = {
   accordion: {
     details: "详细信息",
   },
+  alert: {
+    note: "注意",
+    tip: "提示",
+    important: "重要",
+    warning: "警告",
+    caution: "危险",
+    success: "成功",
+    question: "问题",
+    failure: "失败",
+  },
   outline: {
     title: "大纲",
     filter: "筛选",
@@ -285,6 +295,16 @@ export const enMessages = {
   },
   accordion: {
     details: "Details",
+  },
+  alert: {
+    note: "Note",
+    tip: "Tip",
+    important: "Important",
+    warning: "Warning",
+    caution: "Caution",
+    success: "Success",
+    question: "Question",
+    failure: "Failure",
   },
   outline: {
     title: "Outline",

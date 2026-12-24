@@ -9,10 +9,10 @@
    * （MarkdownNode 的 details 分支分派到本组件，不再渲染原生 details 标签）。
    *
    * 【与全局 store 的分工（需求约定）】
-   * - 挂载时折叠状态优先取全局 store（accordionOpen$，见 stores.ts），
-   *   无记录再回落 HAST details 的 open 属性（源码 `<details open>`）；
-   * - 用户切换折叠 → 本地翻转即时反馈，同时经 setAccordionOpen 上报到
-   *   全局 store——预览为虚拟滚动（VirtualList），段滚出视口即卸载、滚回时
+   * - 挂载时折叠状态优先取公共模块的折叠记忆（foldState.ts），无记录
+   *   再回落 HAST details 的 open 属性（源码 `<details open>`）；
+   * - 用户切换折叠 → 本地翻转即时反馈，同时经 setFoldState 上报到公共
+   *   记忆——预览为虚拟滚动（VirtualList），段滚出视口即卸载、滚回时
    *   重新挂载，store 记录让重挂载恢复用户上次的折叠状态，而非每次
    *   都回落源码 open 属性。
    *
@@ -45,8 +45,13 @@
   import type { Element, ElementContent } from "hast";
   import { untrack } from "svelte";
   import MarkdownNode from "./MarkdownNode.svelte";
-  import { getAccordionOpen, setAccordionOpen } from "../stores";
-  import { contentHash } from "../worker/contentHash";
+  import {
+    getFoldState,
+    setFoldState,
+    foldKeyOf,
+    composeFoldKey,
+    resolveFoldState,
+  } from "../foldState";
   import { t } from "../i18n.svelte";
 
   let {
@@ -93,37 +98,30 @@
    * 首帧即为最终状态，无「先折叠后展开」的闪变。untrack 声明「一次性
    * 读取初值」意图（后续更新统一由下方 $effect 驱动）。
    */
-  let open = $state(untrack(() => getAccordionOpen(key) ?? openFromHast));
+  let open = $state(untrack(() => resolveFoldState(key, null, openFromHast)));
   /** 已初始化的指纹（变化 = 换了一个面板 → 重新走挂载初始化） */
   let initedKey: string | null = untrack(() => key);
 
   $effect(() => {
     if (initedKey !== key) {
       /*
-       * 指纹变化：换了一个 key。先保存旧 key，再重算——
-       * 编辑 summary / 无 summary 时编辑正文 / 嵌套外层漂移都会导致 key 变，
-       * 但面板身份未必变（很可能只是改了标题）。此时若新 key 无记录而旧 key
-       * 有记录，把旧记录迁移过来，用户折叠意图跟随面板，而非 key 字符串。
+       * 指纹变化：换了一个 key。迁移判定（新 key 无记录时沿用旧 key 记录、
+       * 并写入新 key）在 resolveFoldState 内完成——编辑 summary / 无 summary
+       * 时编辑正文 / 嵌套外层漂移都会导致 key 变，但面板身份未必变。
        */
       const prevKey = initedKey;
       initedKey = key;
-      const stored = getAccordionOpen(key);
-      const prev = prevKey !== null ? getAccordionOpen(prevKey) : undefined;
-      open = stored ?? prev ?? openFromHast;
-      // 迁移：新 key 无记录、旧 key 有记录 → 写入新 key（旧 key 记录保留，无害）
-      if (stored === undefined && prev !== undefined) {
-        setAccordionOpen(key, prev);
-      }
+      open = resolveFoldState(key, prevKey, openFromHast);
       return;
     }
     /* 同面板 HAST 回流：store 无记录才跟随源码 open 属性 */
-    if (getAccordionOpen(key) === undefined) open = openFromHast;
+    if (getFoldState(key) === undefined) open = openFromHast;
   });
 
   /** 切换折叠：本地翻转 + 上报全局 store（重挂载时恢复的就是这份状态） */
   function toggle(): void {
     open = !open;
-    setAccordionOpen(key, open);
+    setFoldState(key, open);
   }
 
   /* ---------------- 模板辅助 ---------------- */
@@ -157,13 +155,13 @@
    * 自动追踪）：
    * - summary 文本优先，无 summary 时以正文文本兜底（均为空白归一后的哈希）；
    * - 嵌套时组合父 key 形成路径（外层H/内层H），保证内外层记录独立。
+   * 指纹与路径组合由公共模块 foldState 提供（与 MarkdownAlert 共用）。
    */
   function accordionKey(): string {
     const src = summaryNode
       ? textOf(summaryNode)
       : contentChildren.map(textOf).join("");
-    const base = contentHash(src.replace(/\s+/g, " ").trim());
-    return parentKey ? `${parentKey}/${base}` : base;
+    return composeFoldKey(parentKey, foldKeyOf(src));
   }
 </script>
 
@@ -183,6 +181,17 @@
     aria-controls={contentId}
     onclick={toggle}
   >
+    {#if summaryChildren.length > 0}
+      <span class="md-accordion-label">
+        {#each summaryChildren as child, i (`summary-${i}`)}
+          <MarkdownNode node={child} {blockIndex} accordionParentKey={key} />
+        {/each}
+      </span>
+    {:else}
+      <!-- summary 缺失/为空：默认标题（原生浏览器同样渲染占位文案） -->
+      <span class="md-accordion-label">{fallbackLabel}</span>
+    {/if}
+    <!-- 箭头置于标题行最右（margin-left: auto，见 themes.css） -->
     <svg
       class="md-accordion-chevron"
       viewBox="0 0 12 12"
@@ -197,16 +206,6 @@
         stroke-linejoin="round"
       />
     </svg>
-    {#if summaryChildren.length > 0}
-      <span class="md-accordion-label">
-        {#each summaryChildren as child, i (`summary-${i}`)}
-          <MarkdownNode node={child} {blockIndex} accordionParentKey={key} />
-        {/each}
-      </span>
-    {:else}
-      <!-- summary 缺失/为空：默认标题（原生浏览器同样渲染占位文案） -->
-      <span class="md-accordion-label">{fallbackLabel}</span>
-    {/if}
   </button>
   <div class="md-accordion-content" id={contentId}>
     {#each contentChildren as child, i (`content-${i}`)}

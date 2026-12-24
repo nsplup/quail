@@ -39,13 +39,13 @@
 ### 编辑与预览
 
 - **三种布局**：`source`（纯编辑）/ `split`（双栏）/ `preview`（纯预览），可设置启动默认布局（`memory` 记住上次 / 固定指定）；
-- **Markdown 渲染**：GFM（表格、任务列表、删除线）、脚注、自动锚点标题、代码块高亮（highlight.js，独立 Worker）；
+- **Markdown 渲染**：GFM（表格、任务列表、删除线）、脚注、自动锚点标题、代码块高亮（highlight.js，独立 Worker）、Alerts 提示块（`> [!NOTE]` 八类 = GitHub 五类 + SUCCESS / QUESTION / FAILURE，内置标题中英本地化、自定义标题、折叠与折叠状态记忆，配色随主题调色板派生，见 [ALERTS.md](ALERTS.md)）；
 - **数学公式**：`remark-math` 解析，`mathjax-full` 按需动态加载并输出 SVG（首次遇到公式才加载 chunk），行内 `$...$` 与独立块 `$$...$$` 均支持；
 - **Mermaid 图表**：```` ```mermaid ```` 围栏 → Mermaid 动态加载自渲染 SVG，配色按当前主题色板饱和度自动推断（支持亮暗两组变体），主题映射不变时直接复用缓存；
 - **可交互预览元素**：
   - 可编辑表格（单元格内嵌 CodeMirror 编辑器，Ctrl+Enter / 失焦提交，回写源码；工具栏支持行列增删与对齐）；
   - 可勾选任务复选框（勾选状态回写源码）；
-  - 折叠面板（`<details>` → Accordion，折叠状态按内容指纹记忆）；
+  - 折叠面板（`<details>` → Accordion，折叠状态按内容指纹记忆；记忆模块与可折叠 Alert 共用，见 `lib/foldState.ts`）；
   - 图片右键菜单：用系统程序打开 / 另存为；远程图片失败态可点击强制刷新（跳过缓存重新下载）；
 - **命令面板**：Ctrl/Cmd+Shift+P 呼出，汇总全部全局快捷键动作并支持面板专属命令（如"归档图片文件到伴生资源目录"）；
 - **查找替换**：右上角悬浮面板，全布局可用（预览模式无需切回双栏）；
@@ -88,7 +88,7 @@
 | 前端框架 | Svelte 5（runes：`$state` / `$effect`）+ TypeScript + Vite 8 |
 | 样式 | Tailwind CSS 4 |
 | 编辑器 | CodeMirror 6（`@codemirror/*` 全家桶） |
-| Markdown | unified 11：`remark-parse` + `remark-gfm` + `remark-math`（公式） + `rehype-slug` → `mdast-util-to-hast` + `hast-util-raw` + `hast-util-to-html`，`rehype-sanitize` 清洗 |
+| Markdown | unified 11：`remark-parse` + `remark-gfm` + `remark-math`（公式）+ `remark-alerts`（自研，`> [!NOTE]` 提示块） + `rehype-slug` → `mdast-util-to-hast` + `hast-util-raw` + `hast-util-to-html`，`rehype-sanitize` 清洗 |
 | 公式与图表 | `mathjax-full`（TeX → SVG，按需动态加载）、`mermaid`（围栏图渲染） |
 | 粘贴转换 | `rehype-parse` + `rehype-remark`（HTML 剪贴板 → Markdown）；`linkedom`（Worker 内 DOM shim） |
 | 代码高亮 | highlight.js 11（Web Worker 着色） |

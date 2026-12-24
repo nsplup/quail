@@ -228,6 +228,83 @@ body.search-open .pane-editor .cm-scroller {
   color: var(--pv-muted);
 }
 
+/* ---------- Alerts（GitHub / Obsidian callout；md-alert 组件产物） ----------
+ * 颜色与主题色关联：强调色由当前主题的语义色变量派生，无需为 24 套主题
+ * 逐个维护调色板——
+ *   蓝 = --pv-accent（主题强调色）、绿 = --ed-string（字符串色）、
+ *   青 = --ed-link（链接色）、品红 = --ed-code（代码色）、红 = --ed-danger；
+ *   中间色相由相邻语义色 color-mix 调和（如 琥珀 = string×danger）。
+ * 主题可定义 --alert-<type> 变量覆盖派生结果；标题 / 图标再与前景色调和
+ * （--alert-accent-text），保证低饱和 / 单色主题下依然可读。
+ * 不支持 color-mix 的老 WebView 回落到 --pv-quote-bg / --pv-fg-strong。 */
+.md-alert {
+  --alert-accent: var(--pv-accent);
+  --alert-accent-text: color-mix(in srgb, var(--alert-accent) 72%, var(--pv-fg-strong));
+  margin: 1em 0;
+  padding: 0.6em 1.1em 0.6em 0.9em;
+  border-left: 4px solid var(--alert-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--pv-quote-bg);
+  background: color-mix(in srgb, var(--alert-accent) 10%, var(--pv-bg));
+  color: var(--pv-fg);
+}
+
+/* 类型 → 主题语义色（--alert-<type> 可覆盖派生结果） */
+.md-alert-note { --alert-accent: var(--alert-note, var(--pv-accent)); }
+.md-alert-tip { --alert-accent: var(--alert-tip, color-mix(in srgb, var(--ed-string) 55%, var(--ed-link))); }
+.md-alert-important { --alert-accent: var(--alert-important, color-mix(in srgb, var(--pv-accent) 45%, var(--ed-code))); }
+.md-alert-warning { --alert-accent: var(--alert-warning, color-mix(in srgb, var(--ed-string) 45%, var(--ed-danger))); }
+.md-alert-caution { --alert-accent: var(--alert-caution, var(--ed-danger)); }
+.md-alert-success { --alert-accent: var(--alert-success, var(--ed-string)); }
+.md-alert-question { --alert-accent: var(--alert-question, color-mix(in srgb, var(--pv-accent) 55%, var(--ed-link))); }
+.md-alert-failure { --alert-accent: var(--alert-failure, color-mix(in srgb, var(--ed-danger) 60%, var(--ed-code))); }
+
+/* 标题行：图标 + 标签 / 自定义标题。可折叠时是原生 <button>（键盘可达） */
+.md-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  width: 100%;
+  margin: 0 0 0.35em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--alert-accent-text);
+}
+.md-alert:not(:has(.md-alert-body)) .md-alert-title { margin-bottom: 0; }
+button.md-alert-title { cursor: pointer; }
+
+.md-alert-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--alert-accent-text);
+}
+.md-alert-icon svg { display: block; }
+
+/* 折叠指示箭头：置于标题行最右（margin-left: auto 推到边缘），尺寸与
+   Accordion 的 chevron 一致（1em × 1em）；展开时旋转 90° 指向下 */
+.md-alert-chevron {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-left: auto;
+  color: var(--pv-muted);
+  transition: transform 0.15s ease;
+}
+.md-alert:not(.md-alert-closed) .md-alert-chevron { transform: rotate(90deg); }
+
+/* 正文：折叠态仅 CSS 隐藏（DOM 保留，见 MarkdownAlert 组件注释） */
+.md-alert-body { display: block; }
+.md-alert-closed .md-alert-body { display: none; }
+.md-alert-body > :first-child:not(mark.pv-search-hl) { margin-top: 0; }
+.md-alert-body > :last-child:not(mark.pv-search-hl) { margin-bottom: 0; }
+.md-alert-body > mark.pv-search-hl:first-child + * { margin-top: 0; }
+.md-alert-body > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0; }
+
 .md-block ul,
 .md-block ol {
   margin: 0.8em 0;
@@ -518,6 +595,7 @@ body.search-open .pane-editor .cm-scroller {
   flex: none;
   width: 1em;
   height: 1em;
+  margin-left: auto;
   color: var(--pv-muted);
   transition:
     transform 0.15s ease,
