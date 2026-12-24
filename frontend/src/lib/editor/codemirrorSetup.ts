@@ -24,6 +24,7 @@ import {
   indentMore,
   indentLess,
 } from "@codemirror/commands";
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { search, highlightSelectionMatches } from "@codemirror/search";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, HighlightStyle, bracketMatching, indentUnit } from "@codemirror/language";
@@ -41,6 +42,7 @@ import { dirty$, setImeComposing } from "../stores";
 import { overlayOpen$ } from "../overlay";
 import { runPasteHandler } from "./pasteHandler";
 import { registerEditorContextMenu } from "./editorContextMenu";
+import { surroundWithMarkdownPairs } from "./surround";
 import { get } from "svelte/store";
 /* 行前缀语义单一源（markdown/table-source）：replaceLines 的
    preservePrefix 与表格源码解析共用同一前缀提取规则 */
@@ -244,6 +246,8 @@ function commonMarkdownExtensions(): Extension[] {
     bracketMatching(),
     highlightSelectionMatches(),
     markdownEmphasis(),
+    surroundWithMarkdownPairs(),
+    closeBrackets(),
     /* 禁用多光标：false 时状态层把任何新选区 asSingle() 折叠，
        Ctrl/Cmd+Click、矩形拖拽、Ctrl-Alt-↑/↓ 等所有入口一并失效 */
     EditorState.allowMultipleSelections.of(false),
@@ -316,6 +320,8 @@ function commonKeymap(): KeyBinding[] {
   return [
     { key: "Mod-z", run: cmUndo, shift: cmRedo },
     { key: "Mod-y", run: cmRedo },
+    /* Backspace 删除成对符号：必须排在 defaultKeymap 的 Backspace 之前 */
+    ...closeBracketsKeymap,
     ...defaultKeymap,
     ...historyKeymap,
   ];
