@@ -71,6 +71,15 @@ body.search-open .pane-editor .cm-scroller {
  *
  * 无论表格是否横向溢出，轨道都常驻 6px（thumb 透明 ≠ 不占位），
  * 所以不需要依赖 .md-table-overflow 类，直接扣。 */
+/* 仅含注释的段（用户 HTML 注释 / doctype）：渲染层不渲染 comment，容器若
+   保留 padding-bottom 会占一行空白 → 零高度占位（保留 DOM 节点与
+   data-index：滚动定位与虚拟项测量依赖它，段与块的一一对应不变） */
+.md-item.md-item-empty {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 .md-item:has(> .md-block > table:last-child) {
   padding-bottom: calc(1.5em - var(--scrollbar-thickness));
 }

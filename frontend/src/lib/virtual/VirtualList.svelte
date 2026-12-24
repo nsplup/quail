@@ -86,8 +86,10 @@
     /** 项 key（如大纲项取 line）：每块 DOM 复用 + 实测高度按 key 缓存。
      *  缺省按索引缓存（预览段索引稳定，增量补丁后由 ResizeObserver 自纠）。 */
     getKey?: (item: T, index: number) => unknown;
-    /** 未测量项的高度估计：固定值或按索引（默认 40px） */
-    estimateSize?: number | ((index: number) => number);
+    /** 未测量项的高度估计：固定值或按索引（默认 40px）。
+     *  按索引函数可返回 undefined —— 表示该项沿用自适应均值（调用方只对
+     *  特殊项给出确定值，如零高度注释段返回 0）。 */
+    estimateSize?: number | ((index: number) => number | undefined);
     /** 视口外上下各多渲染的项数 */
     overscan?: number;
     /** 钉住项索引：即使滚出「视口 ± overscan」范围也保持挂载（渲染范围
@@ -165,9 +167,17 @@
   let measuredSum = 0;
   let measuredCount = 0;
   const MEAN_MIN_SAMPLES = 4;
+  /** estimateSize 为函数时的兜底估计（均值样本不足时用；与默认 prop 值一致） */
+  const DEFAULT_ESTIMATE = 40;
 
   function estSize(i: number): number {
-    if (typeof estimateSize === "function") return estimateSize(i);
+    if (typeof estimateSize === "function") {
+      const v = estimateSize(i);
+      // 调用方对特殊项（零高度段）给出确定值；undefined → 退回自适应均值
+      if (v !== undefined) return Math.max(0, v);
+      if (measuredCount >= MEAN_MIN_SAMPLES) return measuredSum / measuredCount;
+      return DEFAULT_ESTIMATE;
+    }
     if (measuredCount >= MEAN_MIN_SAMPLES) return measuredSum / measuredCount;
     return estimateSize;
   }
@@ -343,7 +353,9 @@
       const h = bbs
         ? bbs.blockSize
         : (entry.target as HTMLElement).offsetHeight;
-      if (!(h > 0)) continue;
+      // 零高度是合法实测值（注释段等不可见段渲染为 0 高）：必须记账，
+      // 否则段永远保留估计高度（预览里表现为空白行）。仅排除负值 / NaN。
+      if (!(h >= 0)) continue;
       // 已实测项的亚像素抖动直接忽略：省一轮重渲染，也减少无效的待
       // 应用项（以当前生效尺寸判断，同帧重复通知以最新为准，Map 覆盖）。
       // 首次实测即使与估计一致也必须入队：可见性翻转（隐藏→可见）

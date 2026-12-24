@@ -3,9 +3,26 @@
  *
  * - blockIndexForLine：源码行号 → 预览块下标（滚动同步 / 大纲跳转的二分映射）；
  * - blocksCoverDoc：校验块行界是否无缝覆盖整个文档（增量解析自愈判据）；
- * - countTextAs：字数统计（只算当前口径；worker 内计算后回传，主线程不扫全文）。
+ * - countTextAs：字数统计（只算当前口径；worker 内计算后回传，主线程不扫全文）；
+ * - segmentIsInvisible：段内只有注释节点（渲染层不渲染 comment / doctype），
+ *   段高度为 0——供 MarkdownSegment（零高度占位）与 PreviewPane（虚拟列表
+ *   估高 0，见 VirtualList 的 estimateSize）共用，避免 .md-item 的
+ *   padding-bottom 在预览里留下「注释占一行空白行」。
  */
 import type { CountMode, PreviewBlock } from "../types";
+
+/**
+ * 段内是否只有「不可见」节点（comment / doctype）——渲染层不渲染它们，
+ * 段的真实高度为 0。空节点列表不算（哨兵项 / 空段仍有 padding 占位）。
+ */
+export function segmentIsInvisible(
+  nodes: readonly { type: string }[],
+): boolean {
+  return (
+    nodes.length > 0 &&
+    nodes.every((n) => n.type === "comment" || n.type === "doctype")
+  );
+}
 
 /**
  * 行号 → 预览块下标（二分查找：找到 startLine <= line 的最后一个块）。

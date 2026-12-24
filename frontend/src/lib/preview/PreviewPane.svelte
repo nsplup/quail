@@ -39,6 +39,7 @@
   } from "hast";
   import type { HastSegment } from "../markdown/markdown-core";
   import { readRefProp } from "../markdown/markdown-core";
+  import { segmentIsInvisible } from "../markdown/blocks";
   import { openExternal } from "../bridge";
   import MarkdownSegment from "../markdown/MarkdownSegment.svelte";
   import MarkdownFootnotes from "../markdown/MarkdownFootnotes.svelte";
@@ -75,6 +76,17 @@
     type: "__footnotes__",
     nodes: [],
   } as HastSegment;
+  /**
+   * 虚拟列表估高：仅含注释的段（segmentIsInvisible）按 0 估计——这类段
+   * 渲染层不产出内容（MarkdownSegment 打 .md-item-empty），挂载后实测也为
+   * 0；未挂载时若仍按默认 40px 估计，会在注释所在位置留下空白行。
+   * 其余项返回 undefined → VirtualList 走自适应均值估计（滚动条映射稳定）。
+   */
+  function estimateSegmentHeight(i: number): number | undefined {
+    const seg = items[i];
+    return seg && segmentIsInvisible(seg.nodes) ? 0 : undefined;
+  }
+
   /** 虚拟列表数据：有被引用的脚注时末尾挂哨兵项（空脚注不占位） */
   const items = $derived(
     $footnoteList$.length > 0 ? [...segments, FOOTNOTES_SENTINEL] : segments,
@@ -712,6 +724,7 @@
     style="overflow-y: scroll;"
     data={items}
     overscan={10}
+    estimateSize={estimateSegmentHeight}
     pinned={pinnedBlock}
     onscroll={handleScroll}
     onclick={handlePreviewClick}

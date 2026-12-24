@@ -16,4 +16,5 @@ export {
   blockIndexForLine,
   blocksCoverDoc,
   countTextAs,
+  segmentIsInvisible,
 } from "./markdown/blocks";

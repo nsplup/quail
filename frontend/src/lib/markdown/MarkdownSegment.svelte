@@ -9,6 +9,7 @@
    *   重建，但节点引用复用使重建仅限当前段子树（overscan 进一步摊薄频率）。
    */
   import type { HastSegment } from "./markdown-core";
+  import { segmentIsInvisible } from "./blocks";
   import MarkdownNode from "./MarkdownNode.svelte";
   import {
     previewSearchState$ as previewSearchState,
@@ -24,12 +25,26 @@
    * 安全校验拦截时原样返回（引用不变 → MarkdownNode 跳过子树更新）。
    */
   const renderNodes = $derived(decorateSegmentNodes(seg, index, $previewSearchState));
+
+  /** 段内只有注释节点（用户 HTML 注释 / doctype）：渲染层不渲染 comment，
+   *  但 .md-item 容器仍有 padding-bottom → 表现为「注释占一行空白行」。
+   *  这类段打 .md-item-empty（零高度 + 去 padding，见 themes.css）——保留
+   *  DOM 节点与 data-index（滚动定位 / 虚拟项测量依赖它），段列表与块的
+   *  一一对应不变量不受影响。判定与 PreviewPane 的虚拟列表估高共用
+   *  segmentIsInvisible（blocks.ts）：未挂载段也按 0 估高，不留估高空隙。 */
+  const invisible = $derived(segmentIsInvisible(seg.nodes));
 </script>
 
 <!-- index===0 首块顶间距：虚拟化后 .md-item 不再是滚动容器的直接子元素，
      原 `.preview-scroll > .md-item:first-child` 选择器失效，改为类标记
      （规则见 themes.css） -->
-<div class="md-item" class:md-first={index === 0} data-btype={seg.type} data-index={index}>
+<div
+  class="md-item"
+  class:md-first={index === 0}
+  class:md-item-empty={invisible}
+  data-btype={seg.type}
+  data-index={index}
+>
   <article class="md-block">
     {#each renderNodes as node}
       <!-- index 即块下标（segments 与 blocks 一一对应），透传给可编辑表格

@@ -8,6 +8,7 @@ import {
   blockIndexForLine,
   blocksCoverDoc,
   countTextAs,
+  segmentIsInvisible,
   splitLines,
 } from "../blocks";
 import type { PreviewBlock } from "../../types";
@@ -122,5 +123,23 @@ describe("countTextAs：三种统计口径", () => {
     }
     // character 口径：整文档计数（含块间换行符）
     expect(countTextAs("你好\n世界", "character")).toBe(5);
+  });
+});
+
+describe("segmentIsInvisible：仅含注释的零高度段", () => {
+  it("只有 comment / doctype → true", () => {
+    expect(segmentIsInvisible([{ type: "comment" }])).toBe(true);
+    expect(segmentIsInvisible([{ type: "comment" }, { type: "doctype" }])).toBe(true);
+  });
+
+  it("含任何可见节点 → false", () => {
+    expect(segmentIsInvisible([{ type: "comment" }, { type: "text" }])).toBe(false);
+    expect(
+      segmentIsInvisible([{ type: "element" }, { type: "comment" }]),
+    ).toBe(false);
+  });
+
+  it("空节点列表 → false（哨兵项 / 空段仍有 padding 占位）", () => {
+    expect(segmentIsInvisible([])).toBe(false);
   });
 });
