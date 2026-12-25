@@ -6,6 +6,7 @@
  * - style 对象 → 序列化为字符串（防御分支；parse5 产物恒为字符串）。
  * data-* 键：经 rehype-raw（property-information 规范化）后可能为 dataSrc
  * 或保留 data-src，消费方（MarkdownNode）对两种键都做兼容读取。
+ * <a> 的 title 按链接目标地址补齐（见 applyLinkTitle）。
  */
 import type { Element } from "hast";
 
@@ -37,7 +38,28 @@ export function hastAttrs(el: Element): Record<string, string> {
     }
     out[name] = str;
   }
+  if (el.tagName === "a") applyLinkTitle(out);
   return out;
+}
+
+/**
+ * 预览区链接的 title：悬停可见目标地址（桌面 WebView 无状态栏）。
+ * - 页内锚点（href 以 # 开头）不加；
+ * - 无显式 title → title = href；
+ * - 有显式 title →「显式 title + 换行 + href」（声明在第一行）。
+ * 就地修改并返回 attrs。
+ */
+export function applyLinkTitle(attrs: Record<string, string>): Record<string, string> {
+  const href = attrs.href;
+  if (!href || href.startsWith("#")) return attrs;
+  attrs.title = attrs.title ? `${attrs.title}\n${href}` : href;
+  return attrs;
+}
+
+/** 引用式链接等组件侧 <a> 的 title 计算（规则同 applyLinkTitle） */
+export function linkTitle(href: string | null | undefined, title: string | null | undefined): string | undefined {
+  if (!href || href.startsWith("#")) return title ?? undefined;
+  return title ? `${title}\n${href}` : href;
 }
 
 /**

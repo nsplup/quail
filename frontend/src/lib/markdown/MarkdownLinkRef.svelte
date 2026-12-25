@@ -21,6 +21,7 @@
    */
   import MarkdownNode from "./MarkdownNode.svelte";
   import type { Element as HastElement } from "hast";
+  import { linkTitle } from "./hast-attrs";
   import { readRefProp } from "./markdown-core";
   import { linkDefById$, sanitizeHref } from "./reference-store";
 
@@ -39,6 +40,8 @@
   const def = $derived($linkDefById$.get(identifier));
   /** 可用链接（定义命中 + url 非空 + 协议白名单放行）；否则字面量回退 */
   const href = $derived(def && def.url ? sanitizeHref(def.url) : null);
+  /** 悬停 title：目标地址（有显式 title 时为「title + 换行 + url」；锚点不加） */
+  const title = $derived(linkTitle(href, def?.title));
 
   /** 字面量后缀：full → [label]、collapsed → []、shortcut → 无 */
   const literalSuffix = $derived(
@@ -47,7 +50,7 @@
 </script>
 
 {#if href}
-  <a href={href} title={def?.title ?? undefined}>
+  <a href={href} {title}>
     {#each node.children as child, i (`lr-${i}`)}
       <MarkdownNode node={child} />
     {/each}

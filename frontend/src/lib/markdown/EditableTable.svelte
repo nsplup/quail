@@ -47,6 +47,7 @@
   import { t } from "../i18n.svelte";
   import {
     emptyCell,
+    hasNoSourceBlock,
     isStaticTable,
     locateTableSource,
     parseTableSource,
@@ -143,14 +144,19 @@
    *   见 table-source 的 CellSource.lang）；
    * - "popover"：浮层上下文（脚注悬停预览等临时副本，DOM 判定）——
    *   浮层内的表格是主文档的副本，悬停结束即卸载，编辑状态无法维持，
-   *   且与主文档同一份源码会互相干扰。
+   *   且与主文档同一份源码会互相干扰；
+   * - "no-source"：无可用源码块（blockIndex 为 null / 负数，见
+   *   table-source 的 hasNoSourceBlock）——脚注列表固定传 -1，脚注定义内容
+   *   不在任何预览块内，源码定位会退化命中「文档第一张表」，映射错误；
+   *   脚注内的表格因此只读渲染。
    * 命中任一条件 → 整表只读渲染，禁止原地编辑与行/列操作。
    */
   function isStatic(node: Element): {
     static: boolean;
-    reason?: "span" | "nested" | "attrs" | "popover";
+    reason?: "span" | "nested" | "attrs" | "popover" | "no-source";
   } {
     if (isStaticTable(node).static) return { static: true, reason: "span" };
+    if (hasNoSourceBlock(blockIndex)) return { static: true, reason: "no-source" };
     if (nested) return { static: true, reason: "nested" };
     if (inPopover) return { static: true, reason: "popover" };
     if (srcRejected) return { static: true, reason: "attrs" };
@@ -327,7 +333,7 @@
         return src;
       }
     }
-    /* 静态表格（span 合并 / 嵌套 / 源码侧反编译失败 / 浮层上下文）
+    /* 静态表格（span 合并 / 嵌套 / 源码侧反编译失败 / 浮层上下文 / 无源码块）
       不定位、不缓存 */
     if (isStatic(node).static) return null;
     const api = get(editorApi$);
@@ -706,7 +712,7 @@
 
     const s = ensureSource();
     if (!s) {
-      /* 静态表格（span / nested / popover / attrs）：本表格不处理，
+      /* 静态表格（span / nested / popover / no-source / attrs）：本表格不处理，
        交还外层（预览区）菜单；非静态但定位失败（dirty / 漂移）：
        保持阻止，避免误落到外层菜单。 */
       return isStatic(node).static ? CONTEXT_MENU_PASSTHROUGH : null;

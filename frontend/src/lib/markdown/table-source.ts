@@ -924,6 +924,17 @@ export function parseTableSource(
   };
 }
 
+/**
+ * 源码块不可用判定（EditableTable 静态守卫的 "no-source" 分支）：
+ * blockIndex 为 null（无段上下文，如脚注悬停浮层）或负数（脚注列表固定
+ * 传 -1）时，ensureSource 取不到种子块 → locateTableSource 退化为全文搜索
+ * 并命中「文档第一张表」，编辑脚注内的表格会装载 / 回写到无关表格。
+ * 脚注定义的源码定位需要独立的行号透传与前缀支持，暂不提供 → 整表只读。
+ */
+export function hasNoSourceBlock(blockIndex: number | null | undefined): boolean {
+  return blockIndex == null || blockIndex < 0;
+}
+
 /** 提交前校验：缓存的行区间是否仍指向缓存的源码文本（漂移检测） */
 export function rangeMatches(lines: string[], range: LineRange, text: string): boolean {
   if (range.startLine < 1 || range.endLine > lines.length || range.startLine > range.endLine) return false;

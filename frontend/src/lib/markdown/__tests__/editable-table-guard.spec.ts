@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { Element, ElementContent, Properties } from "hast";
 import { readNumberAttr } from "../hast-attrs";
-import { isStaticTable, tableOriginFromEl } from "../table-source";
+import { hasNoSourceBlock, isStaticTable, tableOriginFromEl } from "../table-source";
 
 function el(
   tagName: string,
@@ -98,5 +98,18 @@ describe("tableOriginFromEl：来源标记读取（宽值兼容）", () => {
     expect(tableOriginFromEl(el("table", { "data-html-table": "false" }))).toBe("markdown");
     expect(tableOriginFromEl(el("table", { "data-html-table": 0 }))).toBe("markdown");
     expect(tableOriginFromEl(el("table", { "data-html-table": "" }))).toBe("markdown");
+  });
+});
+
+describe("hasNoSourceBlock：无源码块 → 表格只读（脚注表格守卫）", () => {
+  it("脚注列表（-1）/ 无段上下文（null / undefined）→ 无源码块", () => {
+    expect(hasNoSourceBlock(-1)).toBe(true);
+    expect(hasNoSourceBlock(null)).toBe(true);
+    expect(hasNoSourceBlock(undefined)).toBe(true);
+  });
+
+  it("正文表格的段下标（≥ 0）→ 可定位", () => {
+    expect(hasNoSourceBlock(0)).toBe(false);
+    expect(hasNoSourceBlock(3)).toBe(false);
   });
 });
