@@ -158,10 +158,22 @@
    * 指纹与路径组合由公共模块 foldState 提供（与 MarkdownAlert 共用）。
    */
   function accordionKey(): string {
+    if (isFrontmatterSummary(summaryNode)) {
+      // 固定指纹前缀，与显示文案 / FRONTMATTER_LABEL 解耦
+      return composeFoldKey(parentKey, "frontmatter");
+    }
     const src = summaryNode
       ? textOf(summaryNode)
       : contentChildren.map(textOf).join("");
     return composeFoldKey(parentKey, foldKeyOf(src));
+  }
+
+  /** 是否为 YAML Front Matter 面板（HAST 标记 data-frontmatter-title） */
+  function isFrontmatterSummary(el: Element | undefined): boolean {
+    if (!el) return false;
+    const p = (el.properties ?? {}) as Record<string, unknown>;
+    const v = p["data-frontmatter-title"] ?? p.dataFrontmatterTitle;
+    return v === "1" || v === true;
   }
 </script>
 
@@ -181,14 +193,16 @@
     aria-controls={contentId}
     onclick={toggle}
   >
-    {#if summaryChildren.length > 0}
+    {#if isFrontmatterSummary(summaryNode)}
+      <span class="md-accordion-label">{$t("frontmatter.title")}</span>
+    {:else if summaryChildren.length > 0}
       <span class="md-accordion-label">
         {#each summaryChildren as child, i (`summary-${i}`)}
           <MarkdownNode node={child} {blockIndex} accordionParentKey={key} />
         {/each}
       </span>
     {:else}
-      <!-- summary 缺失/为空：默认标题（原生浏览器同样渲染占位文案） -->
+      <!-- summary 缺失/为空：默认标题 -->
       <span class="md-accordion-label">{fallbackLabel}</span>
     {/if}
     <!-- 箭头置于标题行最右（margin-left: auto，见 themes.css） -->

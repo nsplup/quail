@@ -91,6 +91,9 @@ export const zhMessages = {
     question: "问题",
     failure: "失败",
   },
+  frontmatter: {
+    title: "文档头信息",
+  },
   outline: {
     title: "大纲",
     filter: "筛选",
@@ -305,6 +308,9 @@ export const enMessages = {
     success: "Success",
     question: "Question",
     failure: "Failure",
+  },
+  frontmatter: {
+    title: "Front Matter",
   },
   outline: {
     title: "Outline",

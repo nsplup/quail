@@ -20,10 +20,22 @@
  *   渲染期查找；脚注引用与链接引用以数据层标记（md-footnote-ref /
  *   md-link-ref）承载，图片统一为 img 元素（MarkdownNode 映射组件）。
  * 块行界由锚 comment 驱动（blocksFromHast），供滚动同步 / 大纲 / 增量解析使用。
+ *
+ * YAML Front Matter（文档开头 `---` … `---`，remark-frontmatter 的 yaml 节点）：
+ *   yaml handler 产出 <details open>，由 Accordion 组件承载——与其他块完全同
+ *   链路（行号锚 / 块 / 段 / 滚动同步 / 查找装饰全部沿用）：<summary> 固定标题
+ *   + <dl> key-value 属性表（键为 <code>，即行内代码样式；数组值为逐项行内
+ *   代码，标量值为纯文本）；
+ *   YAML 非法 / 非顶层映射 / 空内容时回落原文 <pre><code class="language-yaml">
+ *   （CodeBlock 渲染）。
  */
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
+// YAML Front Matter（仅 "yaml"，不启用 TOML）：文档开头 ---…--- → mdast yaml 节点
+import remarkFrontmatter from "remark-frontmatter";
+// yaml 节点的 value 解析为 key-value（仅展示层，永不写回源码）
+import { parse as parseYaml } from "yaml";
 import rehypeSlug from "rehype-slug";
 import remarkMath from "remark-math";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
@@ -49,6 +61,7 @@ import type {
   FootnoteDefinition,
   FootnoteReference,
   LinkReference,
+  Yaml,
 } from "mdast";
 import type { Math, InlineMath } from "mdast-util-math";
 import type { PreviewBlock, OutlineItem } from "../types";
@@ -128,6 +141,10 @@ function stripSpacedInlineMath(root: Root, src: string): void {
 
 const processor = unified()
   .use(remarkParse)
+  // YAML Front Matter：文档开头 ---…--- → 单个顶层 yaml 节点（其余位置的
+  // `---` 仍是 thematicBreak，与 CommonMark 一致）。增量 chunk 按旧块对齐，
+  // 触及 front matter 时 chunk 必从第 1 行起、整块含闭合 --- → 识别稳定。
+  .use(remarkFrontmatter, ["yaml"])
   .use(remarkGfm)
   // 数学公式语法（remark-math）：$...$ → inlineMath、$$...$$ → math。
   // 两者经下方 handler 转为 md-math 自定义元素（LaTeX 源码原样承载），
@@ -518,6 +535,162 @@ function mdMathElement(
   return el as unknown as HastContent;
 }
 
+/* ---------------- YAML Front Matter → <details>（Accordion 承载） ----------------
+ *
+ * 【为什么是 <details> 而不是自定义标记元素】MarkdownNode 已把 details 分派
+ * 到 Accordion 组件（折叠记忆 / 键盘可达 / 虚拟滚动重挂载恢复全都是现成的），
+ * 产出 details 即可与其他块行为完全一致；也不再需要新的 sanitize 白名单项
+ * （details / summary / dl / dt / dd / code 与 open 属性均已在 defaultSchema）。
+ *
+ * 【position 必须保留（state.patch）】details 是顶层节点，只有带 position
+ * 才会被注入 mdl: 行号锚 → 独立成块 / 成段 → 滚动同步、增量解析、块无缝覆盖
+ * （blocksCoverDoc）全部成立；返回 undefined 会让第 1..N 行无人认领，
+ * 破坏「块无缝覆盖全文」不变量。
+ *
+ * 【标签样式】键名包在 <code> 里 → 命中 .md-block code 的行内代码样式；
+ * 值为纯文本（多行值经 CSS white-space: pre-wrap 原样保留）。
+ *
+ * 【只读】属性表是展示层：编辑 front matter 只能回源码改，预览不提供回写
+ * （与 table-source.ts 的表格反向更新不同源，不引入写路径）。
+ */
+
+/** 折叠面板标题（fallback 文本）。worker 侧无 i18n，此文本仅作无 i18n
+ *  场景的兜底；渲染层 Accordion 组件检测 summary 的 data-frontmatter-title
+ *  标记后会用 i18n 文本替换（见 Accordion.svelte）。
+ *  同时仍作为折叠记忆指纹来源——切换语言后指纹变化，折叠状态按语言独立
+ *  记忆（可接受）。 */
+const FRONTMATTER_LABEL = "YAML Front Matter";
+
+/** 属性值 → 展示文本：标量原样、数组逗号连接、嵌套对象压缩 JSON；
+ *  null/undefined → 空。Date 是 YAML 1.1 schema 才会产出的防御分支 */
+function frontMatterValueText(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  if (Array.isArray(v)) return v.map(frontMatterValueText).join(", ");
+  if (v instanceof Date) return v.toISOString();
+  if (typeof v === "object") {
+    try {
+      return JSON.stringify(v) ?? "";
+    } catch {
+      return String(v);
+    }
+  }
+  return String(v);
+}
+
+/** Front Matter 属性行：标量值（纯文本） or 数组值（逐项行内代码） */
+interface FrontMatterRow {
+  key: string;
+  /** 标量值：纯文本展示（见 frontMatterValueText） */
+  text?: string;
+  /** 数组值（含 tags 键的标量/空值）：逐项渲染为行内代码 */
+  items?: string[];
+}
+
+/** front matter 的 YAML → key-value 行；非法 YAML / 非顶层映射 → null（回落原文） */
+function frontMatterRows(value: string): FrontMatterRow[] | null {
+  let data: unknown;
+  try {
+    // uniqueKeys: false → 重复键按「后者生效」容忍展示，不因严格模式整块回落
+    data = parseYaml(value, { uniqueKeys: false });
+  } catch {
+    return null;
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return null;
+  }
+  return Object.entries(data as Record<string, unknown>).map(
+    ([k, v]): FrontMatterRow => {
+      const key = String(k);
+      // 所有数组值：逐项渲染为行内代码（元素经 frontMatterValueText 压缩为
+      // 展示文本——嵌套对象 / 嵌套数组统一转为可读字符串）
+      if (Array.isArray(v)) {
+        return { key, items: v.map(frontMatterValueText) };
+      }
+      // tags 键的标量 / 空值：保持单元素行内代码的既有语义
+      if (key === "tags") {
+        if (v === null || v === undefined) return { key, items: [] };
+        const text = frontMatterValueText(v);
+        return { key, items: text ? [text] : [] };
+      }
+      return { key, text: frontMatterValueText(v) };
+    }
+  );
+}
+
+/** mdast yaml 节点 → HAST <details open>（Accordion 承载，见文件头注释） */
+function frontMatterElement(state: MdastToHastState, node: Yaml): HastContent {
+  const rows = frontMatterRows(node.value);
+  /* 属性表：单 <dl> 内 dt/dd 交替（themes.css「YAML Front Matter」两列 grid） */
+  const body: HastContent = rows
+    ? {
+      type: "element",
+      tagName: "dl",
+      properties: {},
+      children: rows.flatMap((r): HastContent[] => [
+        {
+          type: "element",
+          tagName: "dt",
+          properties: {},
+          // 键不再包 <code>：普通文本，由 CSS 右对齐 + 淡化
+          children: [{ type: "text", value: r.key }],
+        },
+        {
+          type: "element",
+          tagName: "dd",
+          properties: {},
+          children: r.items
+            ? r.items.flatMap((item, i): HastContent[] => [
+              // 非首项前插入 " " 分隔（pre-wrap 下空格保留）
+              ...(i > 0
+                ? ([{ type: "text", value: " " }] as HastContent[])
+                : []),
+              {
+                type: "element",
+                tagName: "code",
+                properties: {},
+                children: [{ type: "text", value: item }],
+              },
+            ])
+            : [{ type: "text", value: r.text ?? "" }],
+        },
+      ]),
+    }
+    : {
+      // 非法 YAML / 非顶层映射 / 空内容：原文回落（pre>code → CodeBlock 渲染，
+      // language-yaml 命中已有 yaml 着色；查找 mark 由 CodeBlock 自接回）
+      type: "element",
+      tagName: "pre",
+      properties: {},
+      children: [
+        {
+          type: "element",
+          tagName: "code",
+          properties: { className: ["language-yaml"] },
+          children: [{ type: "text", value: node.value }],
+        },
+      ],
+    };
+  const el = {
+    type: "element",
+    tagName: "details",
+    // 默认展开（用户选择）；Accordion 无折叠记忆时即以此为首帧状态
+    properties: { open: true },
+    children: [
+      {
+        type: "element",
+        tagName: "summary",
+        // i18n 标记：渲染层 Accordion 检测后用 i18n 文本替换
+        // （sanitize 后键名会规范化为 dataFrontmatterTitle，读取方需兼容）
+        properties: { "data-frontmatter-title": "1" },
+        children: [{ type: "text", value: FRONTMATTER_LABEL }],
+      },
+      body,
+    ],
+  };
+  state.patch(node, el);
+  return el as unknown as HastContent;
+}
+
 function mdastToHastRaw(root: Root): RawResult {
   /* 引用声明收集器：definition / footnoteDefinition handler 在转换期间
      写入（walkRefs 按 mdast 节点对象取回），解析结束时 finalize 成快照 */
@@ -536,20 +709,20 @@ function mdastToHastRaw(root: Root): RawResult {
         const alert = readAlertData(node as { data?: Record<string, unknown> });
         const el = alert
           ? {
-              type: "element",
-              tagName: "md-alert",
-              properties: {
-                dataAlertType: alert.kind,
-                dataAlertFold: alert.fold,
-                dataAlertTitle: alert.hasTitle ? "1" : "0",
-              },
-              children: state.all(node),
-            }
+            type: "element",
+            tagName: "md-alert",
+            properties: {
+              dataAlertType: alert.kind,
+              dataAlertFold: alert.fold,
+              dataAlertTitle: alert.hasTitle ? "1" : "0",
+            },
+            children: state.all(node),
+          }
           : {
-              type: "element",
-              tagName: "blockquote",
-              children: state.all(node),
-            };
+            type: "element",
+            tagName: "blockquote",
+            children: state.all(node),
+          };
         state.patch(node, el);
         return el as unknown as HastContent;
       }) as never,
@@ -599,6 +772,11 @@ function mdastToHastRaw(root: Root): RawResult {
         mdMathElement(state, node, "1")) as never,
       inlineMath: ((state: MdastToHastState, node: InlineMath) =>
         mdMathElement(state, node, "0")) as never,
+      // YAML Front Matter（remark-frontmatter）：yaml 节点 → <details open>
+      // 属性表（Accordion 渲染）；position 必须保留（顶层锚 / 块的前提），
+      // 细节见 frontMatterElement 上方注释块
+      yaml: ((state: MdastToHastState, node: Yaml) =>
+        frontMatterElement(state, node)) as never,
       // 脚注引用（[^label]）：标记化（默认 handler 会产出 sup + 注册
       // footnoteOrder，进而触发 toHast 顶层 footer() 追加 section.footnotes
       // ——重写后不再注册，脚注列表完全由 STORE 驱动的组件渲染）

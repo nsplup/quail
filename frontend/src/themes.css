@@ -842,6 +842,35 @@ button.md-alert-title { cursor: pointer; }
   padding-bottom: 10px;
 }
 
+/* ---------- YAML Front Matter 属性表（markdown-core frontMatterElement 产物） ----------
+ * 结构：Accordion 内 <details> → <summary> 固定标题 + <dl> 内 dt/dd 交替
+ * （解析层按 key-value 顺序平铺，CSS grid 两列还原「标签 | 值」对齐）。
+ * 键为 <code> → 命中上方 .md-block code 行内代码样式（与正文行内代码一致）；
+ * 值为纯文本，多行值 white-space: pre-wrap 原样保留。
+ * 选择器以 .md-accordion 限定：dl/dt/dd 只在折叠面板内出现（Markdown 语法
+ * 本身不产出 dl，raw HTML 的 <details><dl> 会一并获得可读排版，属改善） */
+.md-block .md-accordion dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 10px 0 4px;
+}
+
+.md-block .md-accordion dt {
+  margin: 0;
+  color: var(--pv-muted);
+  font-weight: 400;          /* 原 500，降低粗细进一步淡化 */
+  text-align: right;         /* 键栏右对齐 */
+  opacity: 0.65;             /* 淡化一档 */
+}
+
+.md-block .md-accordion dd {
+  margin: 0;
+  color: var(--pv-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- 脚注引用（MarkdownFootnoteRef）与脚注列表（MarkdownFootnotes） ----------
  * 脚注节不再是 toHast 顶层的 section.footnotes，而是文档末尾的哨兵项组件
  * （MarkdownFootnotes，只从全局 STORE 订阅）；正文引用为上标编号链接
