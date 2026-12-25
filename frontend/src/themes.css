@@ -118,10 +118,22 @@ body.search-open .pane-editor .cm-scroller {
   border-bottom: 1px solid var(--pv-border);
 }
 
-.md-block h3 { font-size: 1.22em; }
-.md-block h4 { font-size: 1.08em; }
-.md-block h5 { font-size: 0.98em; }
-.md-block h6 { font-size: 0.9em; color: var(--pv-muted); }
+.md-block h3 {
+  font-size: 1.22em;
+}
+
+.md-block h4 {
+  font-size: 1.08em;
+}
+
+.md-block h5 {
+  font-size: 0.98em;
+}
+
+.md-block h6 {
+  font-size: 0.9em;
+  color: var(--pv-muted);
+}
 
 .md-block p {
   margin: 0.9em 0;
@@ -224,6 +236,7 @@ body.search-open .pane-editor .cm-scroller {
 .md-block pre .hljs-deletion {
   color: var(--ed-danger);
 }
+
 .md-block pre .hljs-strong {
   font-weight: 680;
 }
@@ -259,14 +272,37 @@ body.search-open .pane-editor .cm-scroller {
 }
 
 /* 类型 → 主题语义色（--alert-<type> 可覆盖派生结果） */
-.md-alert-note { --alert-accent: var(--alert-note, var(--pv-accent)); }
-.md-alert-tip { --alert-accent: var(--alert-tip, color-mix(in srgb, var(--ed-string) 55%, var(--ed-link))); }
-.md-alert-important { --alert-accent: var(--alert-important, color-mix(in srgb, var(--pv-accent) 45%, var(--ed-code))); }
-.md-alert-warning { --alert-accent: var(--alert-warning, color-mix(in srgb, var(--ed-string) 45%, var(--ed-danger))); }
-.md-alert-caution { --alert-accent: var(--alert-caution, var(--ed-danger)); }
-.md-alert-success { --alert-accent: var(--alert-success, var(--ed-string)); }
-.md-alert-question { --alert-accent: var(--alert-question, color-mix(in srgb, var(--pv-accent) 55%, var(--ed-link))); }
-.md-alert-failure { --alert-accent: var(--alert-failure, color-mix(in srgb, var(--ed-danger) 60%, var(--ed-code))); }
+.md-alert-note {
+  --alert-accent: var(--alert-note, var(--pv-accent));
+}
+
+.md-alert-tip {
+  --alert-accent: var(--alert-tip, color-mix(in srgb, var(--ed-string) 55%, var(--ed-link)));
+}
+
+.md-alert-important {
+  --alert-accent: var(--alert-important, color-mix(in srgb, var(--pv-accent) 45%, var(--ed-code)));
+}
+
+.md-alert-warning {
+  --alert-accent: var(--alert-warning, color-mix(in srgb, var(--ed-string) 45%, var(--ed-danger)));
+}
+
+.md-alert-caution {
+  --alert-accent: var(--alert-caution, var(--ed-danger));
+}
+
+.md-alert-success {
+  --alert-accent: var(--alert-success, var(--ed-string));
+}
+
+.md-alert-question {
+  --alert-accent: var(--alert-question, color-mix(in srgb, var(--pv-accent) 55%, var(--ed-link)));
+}
+
+.md-alert-failure {
+  --alert-accent: var(--alert-failure, color-mix(in srgb, var(--ed-danger) 60%, var(--ed-code)));
+}
 
 /* 标题行：图标 + 标签 / 自定义标题。可折叠时是原生 <button>（键盘可达） */
 .md-alert-title {
@@ -283,8 +319,14 @@ body.search-open .pane-editor .cm-scroller {
   text-align: left;
   color: var(--alert-accent-text);
 }
-.md-alert:not(:has(.md-alert-body)) .md-alert-title { margin-bottom: 0; }
-button.md-alert-title { cursor: pointer; }
+
+.md-alert:not(:has(.md-alert-body)) .md-alert-title {
+  margin-bottom: 0;
+}
+
+button.md-alert-title {
+  cursor: pointer;
+}
 
 .md-alert-icon {
   display: inline-flex;
@@ -292,7 +334,10 @@ button.md-alert-title { cursor: pointer; }
   align-items: center;
   color: var(--alert-accent-text);
 }
-.md-alert-icon svg { display: block; }
+
+.md-alert-icon svg {
+  display: block;
+}
 
 /* 折叠指示箭头：置于标题行最右（margin-left: auto 推到边缘），尺寸与
    Accordion 的 chevron 一致（1em × 1em）；展开时旋转 90° 指向下 */
@@ -304,15 +349,35 @@ button.md-alert-title { cursor: pointer; }
   color: var(--pv-muted);
   transition: transform 0.15s ease;
 }
-.md-alert:not(.md-alert-closed) .md-alert-chevron { transform: rotate(90deg); }
+
+.md-alert:not(.md-alert-closed) .md-alert-chevron {
+  transform: rotate(90deg);
+}
 
 /* 正文：折叠态仅 CSS 隐藏（DOM 保留，见 MarkdownAlert 组件注释） */
-.md-alert-body { display: block; }
-.md-alert-closed .md-alert-body { display: none; }
-.md-alert-body > :first-child:not(mark.pv-search-hl) { margin-top: 0; }
-.md-alert-body > :last-child:not(mark.pv-search-hl) { margin-bottom: 0; }
-.md-alert-body > mark.pv-search-hl:first-child + * { margin-top: 0; }
-.md-alert-body > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0; }
+.md-alert-body {
+  display: block;
+}
+
+.md-alert-closed .md-alert-body {
+  display: none;
+}
+
+.md-alert-body> :first-child:not(mark.pv-search-hl) {
+  margin-top: 0;
+}
+
+.md-alert-body> :last-child:not(mark.pv-search-hl) {
+  margin-bottom: 0;
+}
+
+.md-alert-body>mark.pv-search-hl:first-child+* {
+  margin-top: 0;
+}
+
+.md-alert-body> :has(+ mark.pv-search-hl:last-child) {
+  margin-bottom: 0;
+}
 
 /* ============ 列表 ============
  * 【现行方案（下方 @supports 块）】ul/ol 为 grid 容器：第一列 max-content =
@@ -354,10 +419,18 @@ button.md-alert-title { cursor: pointer; }
 
 .md-block li {
   margin: 0.32em 0;
+  /* 空列表项（`-` 后无内容）的 .md-li-content 为空，grid 行高坍缩到
+     标记本身（≈1.1em），与相邻非空项（≥1lh）间距不一致。兜底最小高度
+     = 一行行高，使空项与单行文本项等高；标记的 margin-top 按 1lh 计算
+     垂直居中，行高 ≥ 1lh 时始终对齐首行。 */
+  min-height: 1.78em;
+  /* 回退：与 .md-block line-height 一致 */
+  min-height: 1lh;
+  /* 精确值：跟随 line-height 变化 */
 }
 
-.md-block li > ul,
-.md-block li > ol {
+.md-block li>ul,
+.md-block li>ol {
   margin: 0.32em 0;
 }
 
@@ -370,15 +443,17 @@ button.md-alert-title { cursor: pointer; }
 /* 回退路径：任务项 checkbox 已被解析层提升到 li 首位，其后是内容容器
    （MarkdownNode 的 .md-li-content）。这里把容器及其首个子块降为行内，
    保持勾选框与首行文字同行 */
-.md-block li.task-list-item > .md-task-check + .md-li-content,
-.md-block li.task-list-item > .md-task-check + .md-li-content > :first-child {
+.md-block li.task-list-item>.md-task-check+.md-li-content,
+.md-block li.task-list-item>.md-task-check+.md-li-content> :first-child {
   display: inline;
 }
 
 @supports (grid-template-columns: subgrid) {
+
   .md-block ul,
   .md-block ol {
-    --md-list-gap: 0.6em; /* 标记右缘 → 内容列左缘 */
+    --md-list-gap: 0.6em;
+    /* 标记右缘 → 内容列左缘 */
     display: grid;
     grid-template-columns: max-content 1fr;
     column-gap: var(--md-list-gap);
@@ -412,7 +487,7 @@ button.md-alert-title { cursor: pointer; }
 
   /* 有序列表：原生 decimal「N.」（只认直接父级为 ol 的项，嵌套在无序列表
      里的有序列表不会被外层 ul 的规则覆盖） */
-  .md-block ol > li::before {
+  .md-block ol>li::before {
     content: counter(md-li) ".";
     text-align: right;
   }
@@ -423,11 +498,11 @@ button.md-alert-title { cursor: pointer; }
     counter-reset: none;
   }
 
-  .md-block ul > li {
+  .md-block ul>li {
     counter-increment: none;
   }
 
-  .md-block ul > li::before {
+  .md-block ul>li::before {
     content: "";
     box-sizing: border-box;
     display: block;
@@ -440,7 +515,7 @@ button.md-alert-title { cursor: pointer; }
     border-radius: 50%;
   }
 
-  .md-block ul ul > li::before {
+  .md-block ul ul>li::before {
     width: 0.5em;
     height: 0.5em;
     margin-top: 0.64em;
@@ -449,7 +524,7 @@ button.md-alert-title { cursor: pointer; }
     border: 0.08em solid currentColor;
   }
 
-  .md-block ul ul ul > li::before {
+  .md-block ul ul ul>li::before {
     background: currentColor;
     border: 0;
     border-radius: 0;
@@ -459,7 +534,7 @@ button.md-alert-title { cursor: pointer; }
      （MarkdownNode.svelte li 分支）。容器内部是普通块级流——段落 / 表格 /
      引用块 / 代码块 / 嵌套列表之间的 margin 照常折叠，项内间距与原生完全
      一致，不需要按元素类型逐个补规则。 */
-  .md-block li > .md-li-content {
+  .md-block li>.md-li-content {
     grid-column: 2;
     min-width: 0;
   }
@@ -475,11 +550,11 @@ button.md-alert-title { cursor: pointer; }
      - 列表末项不再需要底距（外层 ul/ol 的 margin 接管）。
      判定按「末块是否自带底距」而非枚举无底距的内容，未知元素结尾时宁可略松
      也不会贴死。 */
-  .md-block li > .md-li-content > :first-child {
+  .md-block li>.md-li-content> :first-child {
     margin-top: 0;
   }
 
-  .md-block li > .md-li-content > :is(ul, ol):last-child {
+  .md-block li>.md-li-content> :is(ul, ol):last-child {
     margin-bottom: 0;
   }
 
@@ -487,11 +562,7 @@ button.md-alert-title { cursor: pointer; }
     margin-bottom: 0.9em;
   }
 
-  .md-block
-    li:has(
-      > .md-li-content
-        > :is(p, blockquote, table, hr, h1, h2, h3, h4, h5, h6, .md-alert, .md-accordion):last-child
-    ) {
+  .md-block li:has(> .md-li-content > :is(p, blockquote, table, hr, h1, h2, h3, h4, h5, h6, .md-alert, .md-accordion):last-child) {
     margin-bottom: 0;
   }
 
@@ -499,10 +570,26 @@ button.md-alert-title { cursor: pointer; }
     margin-bottom: 0;
   }
 
+  /* ---------- 嵌套列表：间距与项间距一致，不再继承块级 0.8em ---------- */
+  .md-block li>.md-li-content> :is(ul, ol) {
+    margin-top: 0.32em;
+    /* 与父项文本间距 = 项间距 */
+    margin-bottom: 0;
+    /* 底距归零，由外层 li 的 margin 或后续元素 margin-top 控制 */
+  }
+
+  /* 提高特指度覆盖「列表与外界的衔接」对嵌套列表的 margin-top 提升
+   （这两条规则本意是顶层列表与相邻块折叠，嵌套列表不应参与） */
+  .md-block li>.md-li-content> :is(ul, ol):has(> li:first-child > .md-li-content > p:first-child),
+  .md-block li>.md-li-content> :is(ul, ol):has(> li:first-child > .md-li-content > :is(blockquote, table, .md-alert, .md-accordion):first-child) {
+    margin-top: 0.32em;
+    margin-bottom: 0;
+  }
+
   /* 列表与外界的衔接：首项首块的顶距、末项末块的底距都落在网格行内，不再穿透
      到 ul/ol 外参与折叠。把它们归零 / 已归零后，由列表自身的 margin 按末块类型
      补回，再与相邻块正常折叠（原生：max(ul 0.8em, 首块顶距 / 末块底距)） */
-  .md-block li:last-child > .md-li-content > :last-child {
+  .md-block li:last-child>.md-li-content> :last-child {
     margin-bottom: 0;
   }
 
@@ -510,12 +597,7 @@ button.md-alert-title { cursor: pointer; }
     margin-top: 0.9em;
   }
 
-  .md-block
-    :is(ul, ol):has(
-      > li:first-child
-        > .md-li-content
-        > :is(blockquote, table, .md-alert, .md-accordion):first-child
-    ) {
+  .md-block :is(ul, ol):has(> li:first-child > .md-li-content > :is(blockquote, table, .md-alert, .md-accordion):first-child) {
     margin-top: 1em;
   }
 
@@ -523,12 +605,7 @@ button.md-alert-title { cursor: pointer; }
     margin-bottom: 0.9em;
   }
 
-  .md-block
-    :is(ul, ol):has(
-      > li:last-child
-        > .md-li-content
-        > :is(blockquote, table, .md-alert, .md-accordion):last-child
-    ) {
+  .md-block :is(ul, ol):has(> li:last-child > .md-li-content > :is(blockquote, table, .md-alert, .md-accordion):last-child) {
     margin-bottom: 1em;
   }
 
@@ -537,8 +614,8 @@ button.md-alert-title { cursor: pointer; }
   }
 
   /* 回退路径的行内降级在新方案中撤销 */
-  .md-block li.task-list-item > .md-task-check + .md-li-content,
-  .md-block li.task-list-item > .md-task-check + .md-li-content > :first-child {
+  .md-block li.task-list-item>.md-task-check+.md-li-content,
+  .md-block li.task-list-item>.md-task-check+.md-li-content> :first-child {
     display: block;
   }
 
@@ -552,7 +629,7 @@ button.md-alert-title { cursor: pointer; }
   }
 
   /* label 选择器提高一级特指度：覆盖下方 .md-task-check 基础规则里的回退 margin */
-  .md-block li.task-list-item > label.md-task-check {
+  .md-block li.task-list-item>label.md-task-check {
     grid-column: 1;
     grid-row: 1;
     justify-self: end;
@@ -594,7 +671,7 @@ button.md-alert-title { cursor: pointer; }
 }
 
 /* 键盘焦点环：跟随界面 accent，落在自绘勾选框外圈 */
-.md-block li.task-list-item .md-task-check input:focus-visible + .md-task-box {
+.md-block li.task-list-item .md-task-check input:focus-visible+.md-task-box {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
@@ -645,7 +722,8 @@ button.md-alert-title { cursor: pointer; }
   margin: 1em 0;
   border-collapse: collapse;
   display: block;
-  overflow-x: scroll;   /* 滚动条轨道始终占位，高度恒定 */
+  overflow-x: scroll;
+  /* 滚动条轨道始终占位，高度恒定 */
   max-width: 100%;
 }
 
@@ -668,26 +746,30 @@ button.md-alert-title { cursor: pointer; }
 /* ---------- 可编辑表格（EditableTable）交互态 ---------- */
 
 .md-block table.md-editable-table {
-  width: 100%; /* 默认撑满容器；内容超宽时仍走 overflow-x 滚动 */
+  width: 100%;
+  /* 默认撑满容器；内容超宽时仍走 overflow-x 滚动 */
 }
 
 .md-block table.md-editable-table th,
 .md-block table.md-editable-table td {
-  min-width: 5.5em;   /* 默认列宽下限（auto 布局下 min-width 对单元格生效） */
+  min-width: 5.5em;
+  /* 默认列宽下限（auto 布局下 min-width 对单元格生效） */
   /* 空单元格高度 = CM6 单元格编辑器单空行高（line-height 1.78 × 字号）
     + 单元格上下 padding（9px × 2）。表格布局中 height 即最小高度，
     box-sizing: border-box 下 height 含 padding，故内容区恰为 1.78em，
     与编辑态宿主（= CM6 空行高）等高——空单元格两态不再差 8px。
     改 line-height / 字号 / padding 时需同步此处。 */
   height: calc(1.78em + 18px);
-  padding: 9px 14px; /* 加大内边距 = 整体增高 */
+  padding: 9px 14px;
+  /* 加大内边距 = 整体增高 */
   line-height: 1.78;
   cursor: cell;
 }
 
 .md-block table.md-editable-table th,
 .md-block table.md-editable-table td {
-  position: relative;               /* ← 必须常驻 */
+  position: relative;
+  /* ← 必须常驻 */
 }
 
 .md-block table.md-editable-table th::after,
@@ -695,7 +777,8 @@ button.md-alert-title { cursor: pointer; }
   content: "";
   position: absolute;
   inset: -1px;
-  box-shadow: inset 0 0 0 1px transparent;   /* 常驻透明 */
+  box-shadow: inset 0 0 0 1px transparent;
+  /* 常驻透明 */
   pointer-events: none;
   transition: box-shadow 0.1s;
 }
@@ -720,7 +803,8 @@ button.md-alert-title { cursor: pointer; }
 
 /* 预览态内容容器：空时也占一行，与 CM6 空行同高 */
 .md-block .md-cell-content {
-  min-height: 1lh;            /* ← 精确等于当前 line-height，而非 1.78em 近似 */
+  min-height: 1lh;
+  /* ← 精确等于当前 line-height，而非 1.78em 近似 */
   /* 行盒与 CM6 同源：line-height 继承 td 的 1.78，font-size 继承 .md-block */
 }
 
@@ -818,7 +902,7 @@ button.md-alert-title { cursor: pointer; }
     color 0.12s ease;
 }
 
-.md-block .md-accordion-open > .md-accordion-summary > .md-accordion-chevron {
+.md-block .md-accordion-open>.md-accordion-summary>.md-accordion-chevron {
   transform: rotate(90deg);
   color: var(--pv-accent);
 }
@@ -837,7 +921,7 @@ button.md-alert-title { cursor: pointer; }
   padding: 0 14px;
 }
 
-.md-block .md-accordion-open > .md-accordion-content {
+.md-block .md-accordion-open>.md-accordion-content {
   display: block;
   padding-bottom: 10px;
 }
@@ -859,9 +943,12 @@ button.md-alert-title { cursor: pointer; }
 .md-block .md-accordion dt {
   margin: 0;
   color: var(--pv-muted);
-  font-weight: 400;          /* 原 500，降低粗细进一步淡化 */
-  text-align: right;         /* 键栏右对齐 */
-  opacity: 0.65;             /* 淡化一档 */
+  font-weight: 400;
+  /* 原 500，降低粗细进一步淡化 */
+  text-align: right;
+  /* 键栏右对齐 */
+  opacity: 0.65;
+  /* 淡化一档 */
 }
 
 .md-block .md-accordion dd {
@@ -912,13 +999,13 @@ button.md-alert-title { cursor: pointer; }
 }
 
 /* 浮层内首尾块元素收口（脚注内容多为段落，避免上下多余空隙） */
-.md-fnref-pop > p:first-child,
-.md-fnref-pop > *:first-child {
+.md-fnref-pop>p:first-child,
+.md-fnref-pop>*:first-child {
   margin-top: 0;
 }
 
-.md-fnref-pop > p:last-child,
-.md-fnref-pop > *:last-child {
+.md-fnref-pop>p:last-child,
+.md-fnref-pop>*:last-child {
   margin-bottom: 0;
 }
 
@@ -959,13 +1046,15 @@ button.md-alert-title { cursor: pointer; }
 .md-block .md-footnotes-backrefs {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.3em;              /* ← 回链之间的间隔（约 4.6px @15.5px 字号） */
-  margin-left: 0.35em;     /* 与脚注正文之间的间隔 */
+  gap: 0.3em;
+  /* ← 回链之间的间隔（约 4.6px @15.5px 字号） */
+  margin-left: 0.35em;
+  /* 与脚注正文之间的间隔 */
   white-space: nowrap;
 }
 
 /* 独立块回链（末尾非段落时）：block-level flex 独占一行，上方留一点间距 */
-.md-block .md-footnotes-item > .md-footnotes-backrefs {
+.md-block .md-footnotes-item>.md-footnotes-backrefs {
   display: flex;
   margin: 0.25em 0 0;
 }
@@ -975,7 +1064,8 @@ button.md-alert-title { cursor: pointer; }
   text-decoration: none;
   display: inline-flex;
   align-items: baseline;
-  gap: 0.05em;             /* 图标与上标序号之间的间隔 */
+  gap: 0.05em;
+  /* 图标与上标序号之间的间隔 */
   /* 不再设 margin-left：回链之间的间距统一由容器 gap 控制 */
 }
 
@@ -1001,25 +1091,26 @@ button.md-alert-title { cursor: pointer; }
 /* 右键菜单打开时：十字高亮右键单元格所在行/列。
    用 ::before 半透明叠加，避免覆盖表头底色与斑马纹；
    交叉单元格（行+列同时命中）透明略深，突出被点的格 */
-.md-block table.md-editable-table tr.md-hl-row > th,
-.md-block table.md-editable-table tr.md-hl-row > td,
+.md-block table.md-editable-table tr.md-hl-row>th,
+.md-block table.md-editable-table tr.md-hl-row>td,
 .md-block table.md-editable-table th.md-hl-col,
 .md-block table.md-editable-table td.md-hl-col {
   position: relative;
 }
 
-.md-block table.md-editable-table tr.md-hl-row > *::before,
+.md-block table.md-editable-table tr.md-hl-row>*::before,
 .md-block table.md-editable-table .md-hl-col::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--pv-accent);
   opacity: 0.1;
-  pointer-events: none; /* 不挡点击 / 不挡 CM6 编辑器 */
+  pointer-events: none;
+  /* 不挡点击 / 不挡 CM6 编辑器 */
 }
 
 /* 交叉点：行+列同时命中时加深一档（特异性高于上面，确保覆盖） */
-.md-block table.md-editable-table tr.md-hl-row > .md-hl-col::before {
+.md-block table.md-editable-table tr.md-hl-row>.md-hl-col::before {
   opacity: 0.18;
 }
 
@@ -1030,19 +1121,52 @@ button.md-alert-title { cursor: pointer; }
    这里给三层容器都加补偿：mark 占首/尾位置时，让相邻块元素也收口。 */
 
 /* 层 1：.md-block 直接子元素（!important 沿用原规则强度） */
-.md-block > :first-child:not(mark.pv-search-hl) { margin-top: 0 !important; }
-.md-block > :last-child:not(mark.pv-search-hl) { margin-bottom: 0 !important; }
-.md-block > mark.pv-search-hl:first-child + * { margin-top: 0 !important; }
-.md-block > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0 !important; }
+.md-block> :first-child:not(mark.pv-search-hl) {
+  margin-top: 0 !important;
+}
+
+.md-block> :last-child:not(mark.pv-search-hl) {
+  margin-bottom: 0 !important;
+}
+
+.md-block>mark.pv-search-hl:first-child+* {
+  margin-top: 0 !important;
+}
+
+.md-block> :has(+ mark.pv-search-hl:last-child) {
+  margin-bottom: 0 !important;
+}
 
 /* 层 2：blockquote */
-.md-block blockquote > :first-child:not(mark.pv-search-hl) { margin-top: 0; }
-.md-block blockquote > :last-child:not(mark.pv-search-hl) { margin-bottom: 0; }
-.md-block blockquote > mark.pv-search-hl:first-child + * { margin-top: 0; }
-.md-block blockquote > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0; }
+.md-block blockquote> :first-child:not(mark.pv-search-hl) {
+  margin-top: 0;
+}
+
+.md-block blockquote> :last-child:not(mark.pv-search-hl) {
+  margin-bottom: 0;
+}
+
+.md-block blockquote>mark.pv-search-hl:first-child+* {
+  margin-top: 0;
+}
+
+.md-block blockquote> :has(+ mark.pv-search-hl:last-child) {
+  margin-bottom: 0;
+}
 
 /* 层 3：折叠面板正文容器 */
-.md-block .md-accordion-content > :first-child:not(mark.pv-search-hl) { margin-top: 0; }
-.md-block .md-accordion-content > :last-child:not(mark.pv-search-hl) { margin-bottom: 0; }
-.md-block .md-accordion-content > mark.pv-search-hl:first-child + * { margin-top: 0; }
-.md-block .md-accordion-content > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0; }
+.md-block .md-accordion-content> :first-child:not(mark.pv-search-hl) {
+  margin-top: 0;
+}
+
+.md-block .md-accordion-content> :last-child:not(mark.pv-search-hl) {
+  margin-bottom: 0;
+}
+
+.md-block .md-accordion-content>mark.pv-search-hl:first-child+* {
+  margin-top: 0;
+}
+
+.md-block .md-accordion-content> :has(+ mark.pv-search-hl:last-child) {
+  margin-bottom: 0;
+}
