@@ -60,6 +60,27 @@
   }
 }
 
+/* ============================================================
+ *  层级约定（z-index 全局唯一标尺；新增 / 调整浮层先对照此处）
+ *  规则：数值越大越靠上；同值时按 DOM 顺序后绘制者在上（不要依赖同值
+ *  顺序表达「谁在上」——需要明确上下关系时用不同数值）。
+ *  非模态（不阻断页面交互）的层一律低于遮罩层（≥ 50）。
+ *
+ *    10   .divider              编辑区 / 预览区分隔线（isolation: isolate）
+ *    30   .sp-float             查找 / 替换悬浮面板（编辑区内，绝对定位）
+ *    40   .md-fnref-pop         脚注悬停预览浮层（themes.css；非模态）
+ *    50   Overlay               设置面板 SettingsModal
+ *    60   Overlay               命令面板 CommandPalette
+ *    60   .ti-pop               底栏表格插入浮窗（TableInsertPopover）
+ *    60   Toast                 轻提示（pointer-events-none；触发点均为菜单
+ *                               动作之后，不与弹窗并存）
+ *    70   Overlay               confirm 对话框（Dialog）
+ *    75   Overlay               progress 对话框（Dialog，可叠在 confirm 上）
+ *    80   .ctx-menu             右键菜单 ContextMenu（最高交互层：任何浮层 /
+ *                               弹窗内唤出都可见）
+ *  9999   #app-root::after       拖拽落盘遮罩（file-drop-target-active）
+ * ============================================================ */
+
 @layer components {
   :focus-visible {
     outline: 2px solid var(--ui-accent);

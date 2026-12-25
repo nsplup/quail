@@ -862,9 +862,12 @@ button.md-alert-title { cursor: pointer; }
 
 /* 悬停预览浮层（position:fixed 由组件内联样式给出；此处只管视觉）。
    渲染在组件子树内 → 预览区点击委托照常生效；嵌套引用的浮层 DOM 更深，
-   同 z-index 下后序绘制在上方 */
+   同 z-index 下后序绘制在上方。
+   层级 40 = 「非模态悬停层」（全局标尺见 app.css「层级约定」）：高于面板内
+   浮动面板（查找替换 30），低于一切遮罩 / 弹窗 / 右键菜单（≥ 50）——原先
+   的 200 会盖住右键菜单（70→80）与对话框，浮层内唤出的菜单被浮层自身遮住 */
 .md-fnref-pop {
-  z-index: 200;
+  z-index: 40;
   box-sizing: border-box;
   max-width: 480px;
   max-height: 40vh;

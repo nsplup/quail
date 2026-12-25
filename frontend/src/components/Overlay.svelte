@@ -6,8 +6,9 @@
    * 消除两处手写遮罩 div 与重复的「遮罩点击关闭」逻辑。
    *
    * - z-index：必传 prop（内联 style 注入 —— Tailwind 任意值类名无法动态
-   *   拼接）。约定：confirm（70）必须高于 settings（50），保证叠加时
-   *   confirm 在最上层；
+   *   拼接）。约定（全局标尺见 app.css「层级约定」）：settings=50、
+   *   palette=60、confirm=70、progress=75，confirm 必须高于 settings，
+   *   保证叠加时 confirm 在最上层；
    * - 遮罩点击关闭：onOverlayClick 回调 + pointerdown/pointerup 双判定
    *   （按下与抬起都在遮罩自身上才算点击，避免拖拽误关），面板用
    *   closeSettings / answer("cancel") 接入；
@@ -34,7 +35,7 @@
     class: extraClass = "",
     children,
   }: {
-    /** 遮罩层级（内联 style 注入）：confirm=70 > settings=50 */
+    /** 遮罩层级（内联 style 注入）：settings=50 < palette=60 < confirm=70 < progress=75（见 app.css「层级约定」） */
     zIndex?: number;
     /** 遮罩点击（pointerdown+pointerup 均落在遮罩自身）时回调 */
     onOverlayClick?: () => void;

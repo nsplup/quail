@@ -112,10 +112,13 @@
 
 {#if contextMenuState}
   <!-- 浮层与主题 token 对齐全局：bg-soft 底、line 描边、12px 圆角、
-       text-xs 字号（与 Toast / 设置面板同级密度）；z 层压过 Toast(60) -->
+       text-xs 字号（与 Toast / 设置面板同级密度）；z 层 80 = 全局最高交互层
+       （标尺见 app.css「层级约定」）：压过脚注悬停浮层（40）、Toast（60）
+       与 confirm / progress 对话框（70 / 75），任何浮层 / 弹窗内唤出的右键
+       菜单都不会被其遮住；仅让位于拖拽落盘遮罩（9999） -->
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   <div
-    class="ctx-menu fixed z-[70] min-w-[176px] rounded-lg border border-line bg-soft py-1 shadow-lg select-none"
+    class="ctx-menu fixed z-[80] min-w-[176px] rounded-lg border border-line bg-soft py-1 shadow-lg select-none"
     style="left: {pos.x}px; top: {pos.y}px;"
     bind:this={menuEl}
     role="menu"

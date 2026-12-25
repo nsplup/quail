@@ -11,7 +11,8 @@
    *   默认）；遮罩点击（pointerdown/pointerup 双判定在 Overlay 内）同样
    *   answer(dismissValue)。打开面板时自动聚焦面板内最后一个可聚焦按钮
    *   （习惯上取消位于最右）。
-   * - progress 面板（zIndex 75，可与 confirm 叠加且在最上层）：长耗时任务
+   * - progress 面板（zIndex 75，可与 confirm 叠加且在对话框中位于最上层；
+   *   右键菜单 80 与拖拽落盘遮罩仍在其上，见 app.css「层级约定」）：长耗时任务
    *   状态框，遮罩【无法被交互关闭】——无遮罩点击回调、focus-trap
    *   escapeDeactivates: false（Esc 不触发关闭）；只能由业务方
    *   handle.finish() 关闭（结束前至少停留 minDurationMs）或用户点击

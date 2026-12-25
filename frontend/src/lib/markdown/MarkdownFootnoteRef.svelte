@@ -10,7 +10,10 @@
    * - 悬停预览：延时 ~250ms 弹出定义内容的浮层（上下自适应 / 视口内
    *   夹取 / max-height 40vh），内容经 MarkdownNode 递归渲染——内层
    *   md-footnote-ref 标记同样映射本组件 → 嵌套脚注的悬停预览自然支持；
-   *   Esc / 滚动 / 指针离开（含 120ms 容忍间隙）关闭；
+   *   Esc / 滚动 / 指针离开（含 120ms 容忍间隙）关闭；右键菜单打开期间
+   *   指针离开不关闭——菜单渲染在 App 根节点、不在浮层 DOM 内，光标从
+   *   浮层移到菜单必经 pointerleave；菜单关闭时再按指针是否仍在浮层内
+   *   决定去留（见 scheduleClose 与 open 期间的 contextMenu$ 订阅）；
    * - 增量一致性：标记只携带 identifier/label，编号与可用性全部渲染期
    *   从 STORE 派生 → 增量解析复用的 head/tail 段引用永不陈旧。
    *
@@ -25,8 +28,10 @@
    */
   import MarkdownNode from "./MarkdownNode.svelte";
   import type { Element as HastElement } from "hast";
+  import { get } from "svelte/store";
   import { readRefProp } from "./markdown-core";
   import { footnoteById$, footnoteNumberById$ } from "./reference-store";
+  import { contextMenu$ } from "../contextmenu";
   import { t } from "../i18n.svelte";
 
   let {
@@ -55,6 +60,8 @@
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let anchorEl = $state<HTMLElement | undefined>(undefined);
+  /** 浮层元素（菜单关闭时用它判断指针是否仍在浮层内） */
+  let popEl = $state<HTMLElement | undefined>(undefined);
   let popStyle = $state("");
 
   function clearTimers(): void {
@@ -139,6 +146,9 @@
       openTimer = undefined;
     }
     if (!open) return;
+    /* 右键菜单打开期间：菜单是浮层的延伸交互区（光标从浮层移到菜单必经
+     * pointerleave），不因指针离开关闭；菜单关闭时由下方订阅按指针位置收尾 */
+    if (get(contextMenu$)) return;
     if (closeTimer !== undefined) clearTimeout(closeTimer);
     closeTimer = setTimeout(() => {
       closeTimer = undefined;
@@ -167,9 +177,27 @@
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
+    /* 右键菜单关闭收尾：菜单期间 scheduleClose 被跳过，菜单关闭（选中项 /
+     * Esc / 外点 / 滚动）时若指针已不在浮层上则关闭浮层；仍在浮层上则保持，
+     * 交回常规 pointerleave 逻辑。手动 subscribe（非 $store 自动订阅）：不让
+     * 菜单开合成为本 effect 的依赖而反复重挂键盘 / 滚动监听。
+     * wasOpen 门控：订阅建立时的同步首值（null）不触发收尾。 */
+    let menuWasOpen = false;
+    const unsubMenu = contextMenu$.subscribe((menu) => {
+      if (menu) {
+        menuWasOpen = true;
+        return;
+      }
+      if (!menuWasOpen) return;
+      menuWasOpen = false;
+      const el = popEl;
+      if (el && el.matches(":hover")) return;
+      closeNow();
+    });
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
+      unsubMenu();
     };
   });
 
@@ -191,6 +219,7 @@
     >{#if open}<!-- 浮层渲染在组件子树内（position:fixed 定位），预览区点击委托照常捕获其内层链接（跳列表项 / 外链）；嵌套引用的浮层 DOM 更深，同 z-index 下后序绘制在上方 --><span
         class="md-fnref-pop"
         role="tooltip"
+        bind:this={popEl}
         style={popStyle}
         onpointerenter={() => {
           if (closeTimer !== undefined) {
