@@ -52,19 +52,32 @@ describe("regroupListItems：li 行内内容包装", () => {
   it("紧凑项 + 嵌套列表：行内包装在前，嵌套列表保持为 li 直接子节点", () => {
     const li = firstTag(compileMarkdown("- 甲\n  - 子一\n  - 子二\n- 乙"), "li");
     expect(shape(li)).toEqual(["body", "ul"]);
-    expect(shape(el(li.children[1]).children[0] as El)).toEqual(["body"]);
+    expect(shape(firstTag(el(li.children[1]), "li"))).toEqual(["body"]);
   });
 
-  it("行内元素之间的纯空白保留（**a** **b** 不被粘连），块级之间的空白丢弃", () => {
-    const li = firstTag(compileMarkdown("- **a** **b**\n\n  第二段"), "li");
-    expect(shape(li)).toEqual(["body", "p"]);
-    expect(el(li.children[0]).children.map((c) => c.type)).toEqual([
+  /* 【回归背景】mdast-util-to-hast 的 list handler 会在 <ul>/<ol> 子节点间插入
+   * 换行 text（children 首位也有一条），因此不能用 ul.children[0] /
+   * li.children[1].children[0] 这类裸下标取 li（取到的是 text 节点，
+   * shape 读 children 会抛 undefined）；取 li 一律走 firstTag。 */
+  it("行内元素之间的纯空白保留（**a** **b** 不被粘连），块级之间无游离空白", () => {
+    // 紧凑项：行内流包进 body，两个 strong 之间的空格 text 原样保留
+    const tight = firstTag(compileMarkdown("- **a** **b**"), "li");
+    expect(shape(tight)).toEqual(["body"]);
+    expect(el(tight.children[0]).children.map((c) => c.type)).toEqual([
       "element", "text", "element",
     ]);
+    expect((el(tight.children[0]).children[1] as { value?: string }).value).toBe(" ");
+
+    // 宽松项：块级 p 保持原位、不被包装，块之间不出现游离空白节点
+    const loose = firstTag(compileMarkdown("- **a** **b**\n\n  第二段"), "li");
+    expect(shape(loose)).toEqual(["p", "p"]);
+    expect(loose.children.every((c) => c.type === "element")).toBe(true);
   });
 
-  it("行内公式 $x$ 随段落内行内流包装，独立公式 $$x$$ 作为块级子节点", () => {
-    const li = firstTag(compileMarkdown("- 行内 $x$\n\n  $$y$$"), "li");
+  it("行内公式 $x$ 随段落内行内流包装，独立公式 $$…$$ 作为块级子节点", () => {
+    // 独立公式必须写成多行 $$ 块：列表项内的单行 $$y$$ 会被 remark-math
+    // 解析成段落内的行内公式（p > md-math[data-display="0"]），不是块级节点
+    const li = firstTag(compileMarkdown("- 行内 $x$\n\n  $$\n  y\n  $$"), "li");
     expect(shape(li)).toEqual(["p", "md-math"]);
     const p = el(li.children[0]);
     const inline = p.children.find((c) => (c as El).tagName === "md-math") as El;
@@ -97,9 +110,10 @@ describe("regroupListItems：任务项 checkbox 提升", () => {
 
   it("嵌套任务子列表：各自 li 的 checkbox 独立提升，不被父项吸收", () => {
     const ul = firstTag(compileMarkdown("- [ ] 父\n  - [x] 子"), "ul");
-    const parent = el(ul.children[0]);
+    // ul.children[0] 是换行 text，取 li 必须走 firstTag
+    const parent = firstTag(ul, "li");
     expect(shape(parent)).toEqual(["input", "body", "ul"]);
-    const child = el(el(parent.children[2]).children[0]);
+    const child = firstTag(el(parent.children[2]), "li");
     expect(shape(child)).toEqual(["input", "body"]);
   });
 });
