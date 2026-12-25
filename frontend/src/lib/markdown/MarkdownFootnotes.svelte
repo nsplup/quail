@@ -67,21 +67,25 @@
           data-fn-index={fn.number}
           data-fn-id={fn.identifier}
         >
-          {#each nodes as child, i (`fi-${fn.identifier}-${i}`)}
-            {@const isLast = i === nodes.length - 1}
-            {@const isPara =
-              child.type === "element" && (child as Element).tagName === "p"}
-            {#if isLast && isPara && fn.count > 0}
-              <MarkdownNode node={child} blockIndex={-1}>
-                {#snippet trailing()}{@render backrefs(fn)}{/snippet}
-              </MarkdownNode>
-            {:else}
-              <MarkdownNode node={child} blockIndex={-1} />
-              {#if isLast && fn.count > 0}
-                {@render backrefs(fn)}
+          <!-- 内容列容器（与 MarkdownNode 的 li 分支同构）：列表「标记列 + 内容列」
+               排版下 li 的唯一网格项，容器内部保持普通块级流的 margin 折叠 -->
+          <div class="md-li-content">
+            {#each nodes as child, i (`fi-${fn.identifier}-${i}`)}
+              {@const isLast = i === nodes.length - 1}
+              {@const isPara =
+                child.type === "element" && (child as Element).tagName === "p"}
+              {#if isLast && isPara && fn.count > 0}
+                <MarkdownNode node={child} blockIndex={-1}>
+                  {#snippet trailing()}{@render backrefs(fn)}{/snippet}
+                </MarkdownNode>
+              {:else}
+                <MarkdownNode node={child} blockIndex={-1} />
+                {#if isLast && fn.count > 0}
+                  {@render backrefs(fn)}
+                {/if}
               {/if}
-            {/if}
-          {/each}
+            {/each}
+          </div>
         </li>
       {/each}
     </ol>

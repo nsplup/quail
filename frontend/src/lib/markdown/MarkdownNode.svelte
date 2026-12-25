@@ -54,7 +54,8 @@
       "task-list-item",
     ) === true;
 
-  /** 任务项内的勾选框 input（tight 为 li 直接子元素，loose 在 li > p 内） */
+  /** 任务项内的勾选框 input（解析层 regroupListItems 已把它提升为 li 的首个
+   *  直接子节点——tight / loose 原本分别为 li 直接子级 / 首个 p 内） */
   const isTaskCheckbox = (n: RootContent): boolean =>
     n.type === "element" &&
     (n as Element).tagName === "input" &&
@@ -100,13 +101,27 @@
   ]);
 
   /** 通用 element 的 children 是否继承任务项上下文：
-   *  - p / strong / em / a 等保持（loose 任务项 checkbox 在 p 内）；
+   *  - p / strong / em / a 等保持（任务项内容容器内的节点仍处于任务项上下文）；
    *  - li / ul / ol 重置（嵌套列表由各自的 li.task-list-item 重新判定） */
   const childInTaskItem = $derived(
     inTaskItem &&
       node.type === "element" &&
       !["li", "ul", "ol"].includes((node as Element).tagName),
   );
+
+  /** 通用分支的输出属性。有序列表带 start（≠ 1）时追加内联
+   *  `counter-reset`：预览区的列表编号由 CSS 计数器 md-li 生成（见 themes.css
+   *  「列表」），CSS 无法从 start 属性取值，须在此显式重置为 start − 1
+   *  （首个 li 自增后即 start）。start 属性本身保留（语义 / 无障碍）。 */
+  const genericAttrs = $derived.by(() => {
+    const attrs = hastAttrs(node as Element);
+    if ((node as Element).tagName !== "ol") return attrs;
+    const start = Number(attrs.start);
+    if (attrs.start !== undefined && Number.isFinite(start)) {
+      attrs.style = `counter-reset: md-li ${Math.trunc(start) - 1}`;
+    }
+    return attrs;
+  });
 
   $effect(() => {
     if (node.type === "raw") {
@@ -186,17 +201,26 @@
       <!-- 围栏代码块（pre>code）→ CodeBlock；其余 pre 走通用分支 -->
       <CodeBlock node={node as Element} />
     {/if}
-  {:else if isTaskListItem(node)}
-    <!-- 任务列表项：children 全部在 inTaskItem=true 上下文递归；
-         checkbox 由 element 分支最前面的 inTaskItem 分派处理，
-         本分支不特判任何子节点 -->
+  {:else if (node as Element).tagName === "li"}
+    <!-- 列表项（普通 / 任务统一）：内容列只渲染一个网格项 .md-li-content，全部
+         子节点放在其中——容器内部是普通块级流，段落 / 表格 / 引用块等的 margin
+         照常折叠，项内间距与原生一致（themes.css「列表」）。
+         任务项：解析层 regroupListItems 已把 checkbox 提升为首个子节点，这里把它
+         渲染在容器之前（落在标记列，由 EditableCheckbox 分派）；其余子节点全部在
+         inTaskItem=true 上下文递归（与旧行为一致） -->
+    {@const kids = (node as Element).children}
+    {@const task = isTaskListItem(node)}
+    {@const leadBox = task && kids.length > 0 && isTaskCheckbox(kids[0])}
     <li {...hastAttrs(node as Element)}>
-      {#each (node as Element).children as child, i (`${(node as Element).tagName}-${i}`)}<MarkdownNode
-          node={child}
-          {blockIndex}
-          inTaskItem={true}
-          {accordionParentKey}
-        />{/each}
+      {#if leadBox}<EditableCheckbox node={kids[0] as Element} {blockIndex} />{/if}
+      <div class="md-li-content">
+        {#each kids.slice(leadBox ? 1 : 0) as child, i (`li-${i}`)}<MarkdownNode
+            node={child}
+            {blockIndex}
+            inTaskItem={task}
+            {accordionParentKey}
+          />{/each}
+      </div>
     </li>
   {:else if VOID_ELEMENTS.has((node as Element).tagName)}
     <!-- void 元素：无子内容，自闭合渲染（避免 dynamic_void_element_content 警告） -->
@@ -207,7 +231,7 @@
   {:else}
     <svelte:element
       this={(node as Element).tagName}
-      {...hastAttrs(node as Element)}
+      {...genericAttrs}
       >{#each (node as Element).children as child, i (`${(node as Element).tagName}-${i}`)}<MarkdownNode
           node={child}
           {blockIndex}

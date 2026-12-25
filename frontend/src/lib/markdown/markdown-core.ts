@@ -341,7 +341,7 @@ export function readRefProp(el: HastElement, name: string): string {
 
 /** 脚注定义内容 mini 管线：state.all 产物 →（含 raw 时）融合 → sanitize
  *  →（含 raw 时）img 归一化 → 剥 position → 图片上下文标注 → 任务列表
- *  前导空白剥离。收集内容不进主管线树（handler 返回 undefined），
+ *  前导空白剥离 → 列表项行内内容分组。收集内容不进主管线树（handler 返回 undefined），
  *  必须在此补齐等价处理，否则脚注内的 raw HTML 会被跳过且未经净化。 */
 function processFootnoteContent(children: HastContent[]): HastContent[] {
   if (!children.length) return children;
@@ -353,6 +353,7 @@ function processFootnoteContent(children: HastContent[]): HastContent[] {
   for (const n of out.children as HastContent[]) stripHastPosition(n);
   annotateImageContext(out);
   stripTaskListLeadSpace(out);
+  regroupListItems(out);
   return out.children as HastContent[];
 }
 
@@ -698,6 +699,8 @@ function mdastToHastRaw(root: Root): RawResult {
   for (const n of sanitized.children as HastContent[]) stripHastPosition(n);
   annotateImageContext(sanitized);
   stripTaskListLeadSpace(sanitized);
+  // 列表项行内内容分组（标记列 + 内容列排版的结构前置，须在上一步之后）
+  regroupListItems(sanitized);
   return { hast: sanitized, hasRaw, refsCollector };
 }
 
@@ -909,6 +912,124 @@ function stripTaskListLeadSpace(root: HastRoot): void {
     if (Array.isArray(kids)) for (const c of kids) visit(c);
   };
   for (const c of root.children as HastContent[]) visit(c);
+}
+
+/** li 内视为「行内内容」的标签：与文本一起包进 .md-li-body（见 regroupListItems）。
+ *  未列出的元素一律按块级处理（直接作为内容列的独立网格项）——行内元素被
+ *  误判为块级只会多出一个独立盒子，反向（块级被包进行内流）才会打乱布局，
+ *  故集合保守。 */
+const LI_INLINE_TAGS: ReadonlySet<string> = new Set([
+  "a", "abbr", "b", "bdi", "bdo", "big", "br", "button", "cite", "code",
+  "data", "del", "dfn", "em", "font", "i", "img", "input", "ins", "kbd",
+  "label", "mark", "md-footnote-ref", "md-link-ref", "q", "rb", "rp", "rt",
+  "ruby", "s", "samp", "select", "small", "span", "strike", "strong", "sub",
+  "sup", "svg", "textarea", "time", "tt", "u", "var", "wbr",
+]);
+
+/** 节点是否属于 li 的行内内容流（文本 / 行内元素 / 行内公式） */
+function isLiInlineNode(n: HastContent): boolean {
+  if (n.type === "text") return true;
+  if (n.type !== "element") return false;
+  const el = n as HastElement;
+  if (el.tagName === "md-math") return readRefProp(el, "data-display") === "0";
+  return LI_INLINE_TAGS.has(el.tagName);
+}
+
+/**
+ * 列表项内容分组（列表「标记列 + 内容列」排版的前置结构整理，见 themes.css
+ * 「列表」一节）。
+ *
+ * 【为什么需要】预览区 ul/ol 为 grid 容器、li 为横跨两列的子网格，标记由
+ * li::before 在第一列绘制。CSS grid 会把容器的每个元素子节点各算一个网格项、
+ * 仅裸文本会被包成匿名项——若 li 直接含 strong / code / a 等行内元素，它们会
+ * 被逐个块化、散落到标记列或新行。因此把 li 内连续的行内内容包进一个
+ * <div class="md-li-body">，让它只产生一个网格项落在内容列；块级子节点
+ * （p / 嵌套列表 / 表格 / 代码块等）保持原位，同样落在内容列。
+ *
+ * 【任务项】task-list-item 的 checkbox（tight 为 li 直接子节点，loose 在首个 p 内）
+ * 提升为 li 的首个子节点：它就是该项的「标记」，由 CSS 放进标记列，与其它
+ * 列表的圆点 / 编号左缘对齐。仅移动节点位置，不改 input 自身。
+ *
+ * 【纯空白文本】块级子节点之间的格式性空白直接丢弃；仅当左右邻居都是行内
+ * 节点时保留（如 `**a** **b**` 中间的空格，丢弃会把两段加粗粘在一起）。
+ *
+ * 【不变量】只重组 li 的 children：不增删顶层节点 / 锚 comment，块与段的
+ * 一一对应、增量解析的 head/tail 复用均不受影响；对任意树幂等（已包装的
+ * li 不含裸行内节点，再次执行无变化）。须在 stripTaskListLeadSpace 之后
+ * 调用——后者按「checkbox 的下一个兄弟文本节点」剥离前导空白，checkbox
+ * 提升后该关系不复存在。
+ */
+function regroupListItems(root: HastRoot): void {
+  const visit = (node: HastContent): void => {
+    if (node.type === "element") {
+      const el = node as HastElement;
+      if (el.tagName === "li") regroupListItem(el);
+    }
+    const kids = (node as { children?: HastContent[] }).children;
+    if (Array.isArray(kids)) for (const c of kids) visit(c);
+  };
+  for (const c of root.children as HastContent[]) visit(c);
+}
+
+function regroupListItem(li: HastElement): void {
+  const cls = li.properties?.className;
+  const isTask = Array.isArray(cls)
+    ? cls.includes("task-list-item")
+    : cls === "task-list-item";
+
+  let checkbox: HastContent | undefined;
+  if (isTask) {
+    const isCheckbox = (c: HastContent): boolean =>
+      c.type === "element" &&
+      (c as HastElement).tagName === "input" &&
+      (c as HastElement).properties?.type === "checkbox";
+    const direct = li.children.findIndex(isCheckbox);
+    if (direct >= 0) {
+      checkbox = li.children.splice(direct, 1)[0];
+    } else {
+      for (const c of li.children) {
+        if (c.type !== "element" || (c as HastElement).tagName !== "p") continue;
+        const p = c as HastElement;
+        const idx = p.children.findIndex(isCheckbox);
+        if (idx >= 0) checkbox = p.children.splice(idx, 1)[0];
+        break; // GFM 保证含 checkbox 的是第一个段落
+      }
+    }
+    if (checkbox) li.children.unshift(checkbox);
+  }
+
+  /* 行内内容分组（已提升的 checkbox 保持为 li 直接子节点，不进包装） */
+  const src = li.children;
+  const out: HastContent[] = [];
+  if (checkbox) out.push(checkbox);
+  let run: HastContent[] | null = null;
+  const flush = (): void => {
+    if (!run) return;
+    out.push({
+      type: "element",
+      tagName: "div",
+      properties: { className: ["md-li-body"] },
+      children: run,
+    } as unknown as HastContent);
+    run = null;
+  };
+  for (let i = checkbox ? 1 : 0; i < src.length; i++) {
+    const c = src[i];
+    if (c.type === "text" && (c as { value: string }).value.trim() === "") {
+      const prevInline = i > 0 && isLiInlineNode(src[i - 1]);
+      const nextInline = i < src.length - 1 && isLiInlineNode(src[i + 1]);
+      if (prevInline && nextInline && run) run.push(c);
+      continue;
+    }
+    if (isLiInlineNode(c)) {
+      (run ??= []).push(c);
+    } else {
+      flush();
+      out.push(c);
+    }
+  }
+  flush();
+  li.children = out;
 }
 
 /** mdast 根 → HAST 根（含行号锚；raw HTML 已融合） */

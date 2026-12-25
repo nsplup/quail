@@ -314,6 +314,21 @@ button.md-alert-title { cursor: pointer; }
 .md-alert-body > mark.pv-search-hl:first-child + * { margin-top: 0; }
 .md-alert-body > :has(+ mark.pv-search-hl:last-child) { margin-bottom: 0; }
 
+/* ============ 列表 ============
+ * 【现行方案（下方 @supports 块）】ul/ol 为 grid 容器：第一列 max-content =
+ * 本列表最宽的标记（每个列表独立计算），第二列 1fr 为内容；li 为横跨两列的
+ * 子网格（subgrid），保留自身盒子与语义。标记由 li::before 在第一列绘制并
+ * 右对齐——标记列左缘 = 容器左缘（与段落 / 标题等其它块对齐），标记与内容列
+ * 的间距恒为 --md-list-gap；有序列表位数变宽（9. → 10.）时整列内容同步右移，
+ * 各项文字始终对齐，换行悬挂缩进天然成立。
+ * li 内的行内内容已在解析层包进 .md-li-body（markdown-core.ts regroupListItems），
+ * 否则 strong / code / a 等行内子元素会被 grid 逐个块化成独立网格项。
+ * 有序列表编号用计数器 md-li（原生 decimal「N.」样式；ol[start] 的起始值由
+ * MarkdownNode 以内联 counter-reset 给出）。无序列表标记不使用字体符号，
+ * 而是用盒子画出来（实心圆 / 空心圆 / 实心方块按嵌套层级）。
+ *
+ * 【回退方案（本块）】不支持 subgrid 的 WebView（Chromium < 117 / Safari < 16）
+ * 沿用原生 ::marker + padding-left 缩进。 */
 .md-block ul,
 .md-block ol {
   margin: 0.8em 0;
@@ -352,8 +367,200 @@ button.md-alert-title { cursor: pointer; }
   margin-left: -1.5em;
 }
 
-.contains-task-list .contains-task-list {
-  padding-left: 3em;
+/* 回退路径：任务项 checkbox 已被解析层提升到 li 首位，其后是内容容器
+   （MarkdownNode 的 .md-li-content）。这里把容器及其首个子块降为行内，
+   保持勾选框与首行文字同行 */
+.md-block li.task-list-item > .md-task-check + .md-li-content,
+.md-block li.task-list-item > .md-task-check + .md-li-content > :first-child {
+  display: inline;
+}
+
+@supports (grid-template-columns: subgrid) {
+  .md-block ul,
+  .md-block ol {
+    --md-list-gap: 0.6em; /* 标记右缘 → 内容列左缘 */
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: var(--md-list-gap);
+    padding-left: 0;
+    counter-reset: md-li;
+  }
+
+  .md-block li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    /* 顶距恒为 0；底距默认 0.32em（原生相邻 li 的折叠结果），见下方「项间距」 */
+    margin: 0 0 0.32em;
+    list-style: none;
+    counter-increment: md-li;
+  }
+
+  /* 脚注项：基础规则的 0.4em 四周 margin 会与末块底距叠加，改为同款「仅底距」
+     （须先于下方 :has 规则声明，让它们按特指度覆盖；末项由 :last-child 归零） */
+  .md-block li.md-footnotes-item {
+    margin: 0 0 0.4em;
+  }
+
+  /* 标记：落在第一列、首行，右对齐贴内容列 */
+  .md-block li::before {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  /* 有序列表：原生 decimal「N.」（只认直接父级为 ol 的项，嵌套在无序列表
+     里的有序列表不会被外层 ul 的规则覆盖） */
+  .md-block ol > li::before {
+    content: counter(md-li) ".";
+    text-align: right;
+  }
+
+  /* 无序列表：CSS 绘制（实心圆 / 空心圆 / 实心方块），不依赖字体符号。
+     层级按「列表元素的嵌套」计算（ul ul = 嵌套在无序列表内的无序列表） */
+  .md-block ul {
+    counter-reset: none;
+  }
+
+  .md-block ul > li {
+    counter-increment: none;
+  }
+
+  .md-block ul > li::before {
+    content: "";
+    box-sizing: border-box;
+    display: block;
+    width: 0.42em;
+    height: 0.42em;
+    /* 垂直居中于首行（行高 1.78 的回退值 → 1lh 精确值） */
+    margin-top: 0.68em;
+    margin-top: calc((1lh - 0.42em) / 2);
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  .md-block ul ul > li::before {
+    width: 0.5em;
+    height: 0.5em;
+    margin-top: 0.64em;
+    margin-top: calc((1lh - 0.5em) / 2);
+    background: transparent;
+    border: 0.08em solid currentColor;
+  }
+
+  .md-block ul ul ul > li::before {
+    background: currentColor;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* 内容列：li 的全部子节点渲染在唯一的网格项 .md-li-content 内
+     （MarkdownNode.svelte li 分支）。容器内部是普通块级流——段落 / 表格 /
+     引用块 / 代码块 / 嵌套列表之间的 margin 照常折叠，项内间距与原生完全
+     一致，不需要按元素类型逐个补规则。 */
+  .md-block li > .md-li-content {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  /* 项间距（还原原生 li 之间的 margin 折叠结果）。网格项之间不折叠 margin，
+     改为「上一项末块的底距 + 本项 margin-bottom」，本项 margin-top 恒为 0：
+     - 容器首子节点的顶距归零——标记与首行文字须同在行顶，否则宽松项的段落
+       顶距会把文字推到标记下方。它原本贡献给上一项间距的部分由第 3 条补回。
+     - 以自带底距的块（段落 / 表格 / 引用块 / 标题 / Alert / 折叠面板 / 分隔线）
+       结尾的项：末块底距保留并穿过容器成为该项的底距，li 自身不再加。
+     - 以无底距内容（行内包装 / 嵌套列表 / 回链等）结尾的项：li 底距 0.32em；
+       若下一项以段落开头，则取 0.9em（原生 max(li 0.32em, p 0.9em)）。
+     - 列表末项不再需要底距（外层 ul/ol 的 margin 接管）。
+     判定按「末块是否自带底距」而非枚举无底距的内容，未知元素结尾时宁可略松
+     也不会贴死。 */
+  .md-block li > .md-li-content > :first-child {
+    margin-top: 0;
+  }
+
+  .md-block li > .md-li-content > :is(ul, ol):last-child {
+    margin-bottom: 0;
+  }
+
+  .md-block li:has(+ li > .md-li-content > p:first-child) {
+    margin-bottom: 0.9em;
+  }
+
+  .md-block
+    li:has(
+      > .md-li-content
+        > :is(p, blockquote, table, hr, h1, h2, h3, h4, h5, h6, .md-alert, .md-accordion):last-child
+    ) {
+    margin-bottom: 0;
+  }
+
+  .md-block li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 列表与外界的衔接：首项首块的顶距、末项末块的底距都落在网格行内，不再穿透
+     到 ul/ol 外参与折叠。把它们归零 / 已归零后，由列表自身的 margin 按末块类型
+     补回，再与相邻块正常折叠（原生：max(ul 0.8em, 首块顶距 / 末块底距)） */
+  .md-block li:last-child > .md-li-content > :last-child {
+    margin-bottom: 0;
+  }
+
+  .md-block :is(ul, ol):has(> li:first-child > .md-li-content > p:first-child) {
+    margin-top: 0.9em;
+  }
+
+  .md-block
+    :is(ul, ol):has(
+      > li:first-child
+        > .md-li-content
+        > :is(blockquote, table, .md-alert, .md-accordion):first-child
+    ) {
+    margin-top: 1em;
+  }
+
+  .md-block :is(ul, ol):has(> li:last-child > .md-li-content > p:last-child) {
+    margin-bottom: 0.9em;
+  }
+
+  .md-block
+    :is(ul, ol):has(
+      > li:last-child
+        > .md-li-content
+        > :is(blockquote, table, .md-alert, .md-accordion):last-child
+    ) {
+    margin-bottom: 1em;
+  }
+
+  .md-li-body {
+    display: block;
+  }
+
+  /* 回退路径的行内降级在新方案中撤销 */
+  .md-block li.task-list-item > .md-task-check + .md-li-content,
+  .md-block li.task-list-item > .md-task-check + .md-li-content > :first-child {
+    display: block;
+  }
+
+  /* 任务项：无 ::before 标记，勾选框本身即标记 → 放进第一列 */
+  .md-block li.task-list-item {
+    margin-left: 0;
+  }
+
+  .md-block li.task-list-item::before {
+    content: none;
+  }
+
+  /* label 选择器提高一级特指度：覆盖下方 .md-task-check 基础规则里的回退 margin */
+  .md-block li.task-list-item > label.md-task-check {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    /* 垂直居中于首行：行高 − 勾选框高（1.2em + 上下 padding 2px） */
+    margin: calc(0.29em - 2px) 0 0;
+    margin: calc((1lh - 1.2em - 4px) / 2) 0 0;
+  }
 }
 
 /* ============ 可编辑任务复选框（EditableCheckbox.svelte） ============ */
@@ -701,6 +908,13 @@ button.md-alert-title { cursor: pointer; }
 .md-block .md-footnotes-list {
   margin: 0;
   padding-left: 1.6em;
+}
+
+/* 新方案：脚注列表同样走「标记列 + 内容列」，编号列左缘与脚注标题对齐 */
+@supports (grid-template-columns: subgrid) {
+  .md-block .md-footnotes-list {
+    padding-left: 0;
+  }
 }
 
 /* 脚注项：普通块级流（回链已在段落内部，不再需要 flex 布局） */
