@@ -648,9 +648,9 @@
       <div
         use:measure
         data-index={it.i}
-        style="position: absolute; top: {it.top}px; left: 0; width: 100%; visibility: {it.measured
-          ? 'visible'
-          : 'hidden'};"
+        style="position: absolute; top: {it.top}px; left: 0; width: 100%; {it.measured
+          ? ''
+          : 'visibility: hidden'};"
       >
         {@render children(it.item, it.i)}
       </div>

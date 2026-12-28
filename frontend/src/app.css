@@ -441,7 +441,10 @@
   /* ---------- 模式显隐：面板始终挂载，仅 CSS 切换（不销毁、不重测量风暴） ---------- */
   .main[data-mode="source"] .pane-preview,
   .main[data-mode="preview"] .pane-editor {
-    display: none;
+    visibility: hidden;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
   .boot-loading {
