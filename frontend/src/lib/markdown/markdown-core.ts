@@ -1207,6 +1207,26 @@ function regroupListItem(li: HastElement): void {
     }
   }
   flush();
+
+  /* 空列表项占位：确保空列表项高度与其它项一致（1lh）。
+   * 非任务项：out 为空 → 插入只含 <br> 的 .md-li-body；
+   * 任务项：out 仅含 checkbox → 插入只含 <br> 的 .md-li-body。
+   * 用 DOM 元素（<br>）而非 CSS min-height：grid 布局下 min-height 与
+   * 行高计算可能冲突（长列表项换行时高度翻倍）。 */
+  const isEmptyItem = isTask
+    ? out.length === 1 && out[0] === checkbox
+    : out.length === 0;
+  if (isEmptyItem) {
+    out.push({
+      type: "element",
+      tagName: "div",
+      properties: { className: ["md-li-body"] },
+      children: [
+        { type: "element", tagName: "br", properties: {}, children: [] },
+      ],
+    } as unknown as HastContent);
+  }
+
   li.children = out;
 }
 
