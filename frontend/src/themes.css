@@ -499,6 +499,23 @@ button.md-alert-title { cursor: pointer; }
     margin-bottom: 0;
   }
 
+  /* ---------- 嵌套列表：间距与项间距一致，不再继承块级 0.8em ---------- */
+  .md-block li > .md-li-content > :is(ul, ol) {
+    margin-top: 0.32em;   /* 与父项文本间距 = 项间距 */
+    margin-bottom: 0;     /* 底距归零，由外层 li 的 margin 或后续元素 margin-top 控制 */
+  }
+
+  /* 提高特指度覆盖「列表与外界的衔接」对嵌套列表的 margin-top 提升
+    （这两条规则本意是顶层列表与相邻块折叠，嵌套列表不应参与） */
+  .md-block li > .md-li-content > :is(ul, ol):has(> li:first-child > .md-li-content > p:first-child),
+  .md-block li > .md-li-content > :is(ul, ol):has(
+    > li:first-child > .md-li-content
+      > :is(blockquote, table, .md-alert, .md-accordion):first-child
+  ) {
+    margin-top: 0.32em;
+    margin-bottom: 0;
+  }
+
   /* 列表与外界的衔接：首项首块的顶距、末项末块的底距都落在网格行内，不再穿透
      到 ul/ol 外参与折叠。把它们归零 / 已归零后，由列表自身的 margin 按末块类型
      补回，再与相邻块正常折叠（原生：max(ul 0.8em, 首块顶距 / 末块底距)） */
