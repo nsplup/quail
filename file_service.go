@@ -467,7 +467,14 @@ func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
                 os.Remove(tmpName)
                 return err
         }
-        return os.Rename(tmpName, path)
+        if err := os.Rename(tmpName, path); err != nil {
+                // rename 失败同样回收临时文件：Windows 下目标被占用
+                // （杀毒/索引/并发写）时 MoveFileEx 会瞬时失败，不清理则
+                // 每次失败遗留一个 .quail-tmp-*，反复积累。
+                os.Remove(tmpName)
+                return err
+        }
+        return nil
 }
 
 func sha256Hex(b []byte) string {

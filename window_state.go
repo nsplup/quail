@@ -88,14 +88,17 @@ func (s *windowStateStore) Schedule(st WindowState) {
         })
 }
 
-// Flush 取消挂起的防抖并立即同步落盘（窗口关闭时调用）。
+// Flush 取消挂起的防抖并立即同步落盘（窗口关闭时调用）。落盘全程持锁：
+// 防抖定时器回调与 WindowClosing 兜底可能并发到达，若写盘在锁外并发
+// 执行，Windows 下对 window.json 的两个并发 rename 会因目标被占用而
+// 瞬时失败（进而产生 .quail-tmp-* 残留），故这里将写盘纳入互斥区间串行化。
 func (s *windowStateStore) Flush(st WindowState) {
         s.mu.Lock()
+        defer s.mu.Unlock()
         if s.timer != nil {
                 s.timer.Stop()
                 s.timer = nil
         }
-        s.mu.Unlock()
         dir := stateDir()
         if err := os.MkdirAll(dir, 0o755); err != nil {
                 return
